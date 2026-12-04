@@ -55,6 +55,7 @@ dependencies:
   flutter_dotenv: ^5.2.1
   google_generative_ai: ^0.4.7
   floaty_nav_bar: ^1.0.2
+  crypto: ^3.0.6
 
 
 

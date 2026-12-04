@@ -1,10 +1,31 @@
 import 'package:fintrack_app/Onboarding/Welcome.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:fintrack_app/providers/theme_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:fintrack_app/components/page_header.dart';
 import 'package:fintrack_app/providers/HelpScreen.dart';
+import 'package:fintrack_app/providers/theme_provider.dart';
+import 'package:fintrack_app/security/app_lock_settings_screen.dart';
+import 'package:fintrack_app/providers/theme.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:fintrack_app/theme/app_icon.dart';
+import 'package:fintrack_app/theme/app_scroll_behavior.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Shared brand tokens for settings UI.
+abstract final class _SettingsColors {
+  static const brandDark = AppColors.brandDark;
+  static const brandGreen = AppColors.brandGreen;
+}
+
+String _themeModeLabel(ThemeMode mode) {
+  return switch (mode) {
+    ThemeMode.light => 'Light',
+    ThemeMode.dark => 'Dark',
+    ThemeMode.system => 'Match device',
+  };
+}
 
 class ThemeSettingsScreen extends StatelessWidget {
   const ThemeSettingsScreen({super.key});
@@ -13,77 +34,30 @@ class ThemeSettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<ThemeProvider>(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        flexibleSpace: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Color(0xFF005341),
-                Color(0xFF00A86B),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-        ),
-        title: const Text("Theme"),
-        centerTitle: true,
-      ),
-      body: Column(
+    return SettingsSubpageScaffold(
+      title: 'Appearance',
+      subtitle: 'Choose how FinTrack looks on this device.',
+      child: SettingsGroupedCard(
         children: [
-          ListTile(
+          _ThemeOptionTile(
+            icon: CupertinoIcons.sun_max,
+            title: 'Light',
+            selected: themeProvider.themeMode == ThemeMode.light,
             onTap: () => themeProvider.setTheme(ThemeMode.light),
-            leading: const Icon(Icons.wb_sunny, color: Colors.orange),
-            title: const Text(
-              "Light",
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-            trailing: Radio<ThemeMode>(
-              value: ThemeMode.light,
-              groupValue: themeProvider.themeMode,
-              activeColor: const Color.fromARGB(255, 55, 53, 53),
-              onChanged: (value) => themeProvider.setTheme(ThemeMode.light),
-            ),
           ),
-          ListTile(
+          _ThemeOptionTile(
+            icon: CupertinoIcons.moon,
+            title: 'Dark',
+            selected: themeProvider.themeMode == ThemeMode.dark,
             onTap: () => themeProvider.setTheme(ThemeMode.dark),
-            leading: const Icon(Icons.nightlight_round, color: Colors.blueGrey),
-            title: const Text(
-              "Dark",
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w400,
-                fontFamily: 'Inter',
-              ),
-            ),
-            trailing: Radio<ThemeMode>(
-              value: ThemeMode.dark,
-              groupValue: themeProvider.themeMode,
-              activeColor: Colors.white,
-              onChanged: (value) => themeProvider.setTheme(ThemeMode.dark),
-            ),
           ),
-          ListTile(
+          _ThemeOptionTile(
+            icon: CupertinoIcons.device_phone_portrait,
+            title: 'Match device',
+            subtitle: 'Follow system light or dark mode',
+            selected: themeProvider.themeMode == ThemeMode.system,
             onTap: () => themeProvider.setTheme(ThemeMode.system),
-            leading: const Icon(Icons.settings, color: Colors.grey),
-            title: const Text(
-              "Device theme",
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w400,
-                fontFamily: 'Inter',
-              ),
-            ),
-            trailing: Radio<ThemeMode>(
-              value: ThemeMode.system,
-              groupValue: themeProvider.themeMode,
-              activeColor: Colors.white,
-              onChanged: (value) => themeProvider.setTheme(ThemeMode.system),
-            ),
+            showDivider: false,
           ),
         ],
       ),
@@ -109,47 +83,64 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   Future<void> _loadNotificationPreference() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     setState(() {
       _isNotificationsEnabled = prefs.getBool('notifications_enabled') ?? false;
     });
   }
 
+  Future<void> _onToggle(bool value) async {
+    setState(() => _isNotificationsEnabled = value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('notifications_enabled', value);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text("Notification Settings")),
-      body: Padding(
-        padding: EdgeInsets.all(2),
-        child: Material(
-          child: ListTile(
-            title: Text("Allow All Notifications"),
-            subtitle: Text(
-                "Notifications concerning your budget and daily reminders will be enabled once you allow all notifications."),
-            trailing: Switch(
-              value: _isNotificationsEnabled,
-              onChanged: (bool newValue) async {
-                setState(() {
-                  _isNotificationsEnabled = newValue;
-                });
-// <<<<<<< main
-// =======
-//                 await _saveNotificationPreference(newValue);
-//                 if (newValue) {
-//                   await _notiService.scheduleNotification(
-//                     id: 1,
-//                     title: "Notification",
-//                     body: "You have enabled notifications",
-//                     hour: 7,
-//                     minute: 30,
-//                   );
-//                 } else {
-//                   await _notiService.cancelAllNotifications();
-//                 }
-// >>>>>>> main
-              },
+    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55);
+
+    return SettingsSubpageScaffold(
+      title: 'Notifications',
+      subtitle: 'Budget alerts and reminders.',
+      child: SettingsGroupedCard(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const AppIcon(CupertinoIcons.bell, size: 24),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Allow notifications',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Get notified about budget limits and daily reminders.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: muted,
+                              height: 1.35,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: _isNotificationsEnabled,
+                  activeThumbColor: _SettingsColors.brandGreen,
+                  onChanged: _onToggle,
+                ),
+              ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -160,176 +151,406 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(kToolbarHeight),
-        child: AppBar(
-          flexibleSpace: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Color(0xFF005341),
-                  Color(0xFF00A86B),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final themeMode = context.watch<ThemeProvider>().themeMode;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          .copyWith(statusBarColor: Colors.transparent),
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: ScaffoldBackground(
+          child: SafeArea(
+            child: CustomScrollView(
+              primary: false,
+              physics: const FintrackScrollPhysics(),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      const _SettingsBackBar(),
+                const FintrackPageHeader(
+                  title: 'Settings',
+                  subtitle: 'Profile and preferences.',
+                  padding: EdgeInsets.fromLTRB(0, 4, 0, 16),
+                ),
+              const _UserProfileCard(),
+              const SizedBox(height: 24),
+              const _SectionLabel('Preferences'),
+              const SizedBox(height: 10),
+              SettingsGroupedCard(
+                children: [
+                  _SettingsNavTile(
+                    icon: CupertinoIcons.paintbrush,
+                    title: 'Appearance',
+                    subtitle: _themeModeLabel(themeMode),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ThemeSettingsScreen(),
+                      ),
+                    ),
+                  ),
+                  _SettingsNavTile(
+                    icon: CupertinoIcons.bell,
+                    title: 'Notifications',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const NotificationsPage(),
+                      ),
+                    ),
+                  ),
+                  _SettingsNavTile(
+                    icon: CupertinoIcons.lock,
+                    title: 'Screen lock',
+                    subtitle: 'PIN when reopening the app',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const AppLockSettingsScreen(),
+                      ),
+                    ),
+                    showDivider: false,
+                  ),
                 ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
               ),
+              const SizedBox(height: 24),
+              const _SectionLabel('Support'),
+              const SizedBox(height: 10),
+              SettingsGroupedCard(
+                children: [
+                  _SettingsNavTile(
+                    icon: CupertinoIcons.question_circle,
+                    title: 'Help',
+                    subtitle: 'Budgets, goals, and tips',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const HelpScreen()),
+                    ),
+                    showDivider: false,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 28),
+                _LogoutButton(
+                  onTap: () => showLogoutBottomSheet(context),
+                ),
+                    ]),
+                  ),
+                ),
+              ],
             ),
           ),
-          title: const Text(
-            "Settings",
-            style: TextStyle(
-              color: Colors.white,
-              fontFamily: 'Inter',
-            ),
-          ),
-          centerTitle: true,
         ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          UserProfileSection(),
-          const SizedBox(height: 16),
-          SettingsOption(
-            icon: Icons.color_lens,
-            title: "Theme",
-            backgroundColor: Colors.green,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (context) => const ThemeSettingsScreen()),
-            ),
-          ),
-          SettingsOption(
-            icon: Icons.help_outline,
-            title: "Help",
-            backgroundColor: Colors.orange,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => HelpScreen()),
-            ),
-          ),
-          // SettingsOption(
-          //   icon: Icons.upload_file,
-          //   title: "Export Data",
-          //   backgroundColor: Colors.purple,
-          //   onTap: () {},
-          // ),
-          SettingsOption(
-            icon: Icons.notifications,
-            title: "Notifications",
-            backgroundColor: Colors.green,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                  builder: (context) => const NotificationsPage()),
-            ),
-          ),
-          SettingsOption(
-            icon: Icons.logout,
-            title: "Logout",
-            backgroundColor: Colors.red,
-            onTap: () => showLogoutBottomSheet(context),
-          ),
-        ],
       ),
     );
   }
 }
 
-void _updatedialog(BuildContext context) {
-  final TextEditingController usernameController = TextEditingController();
-  showDialog(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) {
-      return AlertDialog(
-        insetPadding: EdgeInsets.symmetric(horizontal: 20),
-        content: SizedBox(
-          width: 300,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Update your Username',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-                ),
-                SizedBox(height: 16),
-                SizedBox(
-                  width: 300, // Force the TextField to be 300 pixels wide
-                  child: TextField(
-                    decoration: InputDecoration(
-                      labelText: 'New Username',
-                      border: OutlineInputBorder(
-                        borderSide: BorderSide(color: Colors.green),
-                      ),
+class _SettingsBackBar extends StatelessWidget {
+  const _SettingsBackBar();
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 4),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: IconButton(
+          onPressed: () => Navigator.of(context).pop(),
+          icon: AppIcon(CupertinoIcons.back, size: 26, color: muted),
+          tooltip: 'Back',
+          style: IconButton.styleFrom(
+            backgroundColor: Theme.of(context).brightness == Brightness.dark
+                ? Colors.white.withValues(alpha: 0.06)
+                : Colors.black.withValues(alpha: 0.04),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.45);
+
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        text.toUpperCase(),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: muted,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.8,
+            ),
+      ),
+    );
+  }
+}
+
+/// Bordered settings card used on settings and sub-pages.
+class SettingsGroupedCard extends StatelessWidget {
+  const SettingsGroupedCard({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final border = isDark
+        ? Colors.white.withValues(alpha: 0.12)
+        : const Color(0xFFE5E7EB);
+    final fill = isDark ? AppColors.darkCard : Colors.white;
+
+    return Material(
+      color: fill,
+      elevation: isDark ? 0 : 1,
+      shadowColor: Colors.black12,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: border),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: children,
+      ),
+    );
+  }
+}
+
+/// Shared layout for settings drill-down screens.
+class SettingsSubpageScaffold extends StatelessWidget {
+  const SettingsSubpageScaffold({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.child,
+  });
+
+  final String title;
+  final String subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          .copyWith(statusBarColor: Colors.transparent),
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: ScaffoldBackground(
+          child: SafeArea(
+          child: CustomScrollView(
+            primary: false,
+            physics: const FintrackScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    const _SettingsBackBar(),
+                    FintrackPageHeader(
+                      title: title,
+                      subtitle: subtitle,
+                      padding: const EdgeInsets.fromLTRB(0, 4, 0, 20),
                     ),
+                    child,
+                  ]),
+                ),
+              ),
+            ],
+          ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsNavTile extends StatelessWidget {
+  const _SettingsNavTile({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.showDivider = true,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onTap;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5);
+    final divider = Theme.of(context).dividerColor;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.vertical(
+            top: showDivider ? Radius.zero : const Radius.circular(16),
+            bottom: showDivider ? Radius.zero : const Radius.circular(16),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+            child: Row(
+              children: [
+                AppIcon(icon, size: 24),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle!,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: muted,
+                                height: 1.25,
+                              ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                SizedBox(height: 20),
+                AppIcon(CupertinoIcons.chevron_right, size: 20, color: muted),
               ],
             ),
           ),
         ),
-        actions: [
-          Row(
-            children: [
-              TextButton(
-                  onPressed: () async {
-                    String newName = usernameController.text;
-                    if (newName.isNotEmpty) {
-                      User? user = FirebaseAuth.instance.currentUser;
-
-                      if (user != null) {
-                        await user.updateDisplayName(newName);
-                        await user.reload();
-                        Navigator.pop(context);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text("Username Updated")));
-                      }
-                    }
-                  },
-                  child: Text('Update')),
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text('Cancel'),
-              ),
-            ],
-          ),
-        ],
-      );
-    },
-  );
+        if (showDivider)
+          Divider(height: 1, thickness: 1, color: divider, indent: 16),
+      ],
+    );
+  }
 }
 
-class UserProfileSection extends StatelessWidget {
-  UserProfileSection({super.key});
+class _ThemeOptionTile extends StatelessWidget {
+  const _ThemeOptionTile({
+    required this.icon,
+    required this.title,
+    required this.selected,
+    required this.onTap,
+    this.subtitle,
+    this.showDivider = true,
+  });
 
-  final user = FirebaseAuth.instance.currentUser!;
-  final userimg = FirebaseAuth.instance.currentUser!.photoURL;
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool showDivider;
 
   @override
   Widget build(BuildContext context) {
-    String username = user.displayName ?? "User";
+    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5);
+    final divider = Theme.of(context).dividerColor;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Row(
+              children: [
+                AppIcon(icon, size: 24),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle!,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: muted,
+                                height: 1.25,
+                              ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                AppIcon(
+                  selected
+                      ? CupertinoIcons.check_mark_circled_solid
+                      : CupertinoIcons.circle,
+                  size: 24,
+                  color: selected
+                      ? _SettingsColors.brandGreen
+                      : muted.withValues(alpha: 0.45),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (showDivider)
+          Divider(height: 1, thickness: 1, color: divider, indent: 16),
+      ],
+    );
+  }
+}
+
+class _UserProfileCard extends StatelessWidget {
+  const _UserProfileCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser!;
+    final username = user.displayName?.trim();
+    final displayName =
+        (username != null && username.isNotEmpty) ? username : 'FinTrack user';
+    final email = user.email;
+
     return Container(
-      padding: const EdgeInsets.all(16),
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Color(0xFF005341),
-            Color(0xFF43A047),
-          ],
+        gradient: const LinearGradient(
+          colors: [_SettingsColors.brandDark, _SettingsColors.brandGreen],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Colors.black12,
-            blurRadius: 5,
-            spreadRadius: 6,
+            color: _SettingsColors.brandDark.withValues(alpha: 0.25),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -338,13 +559,14 @@ class UserProfileSection extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.purple, width: 2),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 2),
             ),
             child: CircleAvatar(
-              radius: 32,
+              radius: 30,
+              backgroundColor: Colors.white24,
               backgroundImage: user.photoURL != null
                   ? NetworkImage(user.photoURL!)
-                  : const AssetImage("assets/images/icons8-user-48 (1).png")
+                  : const AssetImage('assets/images/icons8-user-48 (1).png')
                       as ImageProvider,
             ),
           ),
@@ -354,134 +576,142 @@ class UserProfileSection extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  username,
-                  style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+                  displayName,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
                 ),
-                SizedBox(height: 4),
-                Text("Username",
-                    style: TextStyle(fontSize: 16, color: Colors.white70)),
+                const SizedBox(height: 4),
+                Text(
+                  email ?? 'Signed in',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.88),
+                      ),
+                ),
               ],
             ),
           ),
-          // Container(
-          //   decoration: BoxDecoration(
-          //     color: Colors.grey.shade200,
-          //     shape: BoxShape.circle,
-          //   ),
-          //   child: IconButton(
-          //     icon: const Icon(Icons.edit, color: Colors.black),
-          //     onPressed: () => _updatedialog(context),
-          //   ),
-          // ),
         ],
       ),
     );
   }
 }
 
-class SettingsOption extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final Color backgroundColor;
-  final VoidCallback onTap;
+class _LogoutButton extends StatelessWidget {
+  const _LogoutButton({required this.onTap});
 
-  const SettingsOption({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.backgroundColor,
-    required this.onTap,
-  });
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      child: ListTile(
-        leading: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: backgroundColor.withOpacity(0.2),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(icon, color: backgroundColor, size: 28),
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
-        ),
-        trailing: const Icon(Icons.arrow_forward_ios,
-            size: 16, color: Colors.black54),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final border = isDark
+        ? const Color(0xFFE57373).withValues(alpha: 0.35)
+        : const Color(0xFFFFCDD2);
+
+    return Material(
+      color: isDark
+          ? const Color(0xFF2A1C1C)
+          : const Color(0xFFFFEBEE),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: border),
+      ),
+      child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AppIcon(
+                CupertinoIcons.square_arrow_right,
+                size: 20,
+                color: Colors.red.shade700,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Log out',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.red.shade700,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
 void showLogoutBottomSheet(BuildContext context) {
-  showModalBottomSheet(
+  final theme = Theme.of(context);
+  final muted = theme.colorScheme.onSurface.withValues(alpha: 0.6);
+
+  showModalBottomSheet<void>(
     context: context,
+    showDragHandle: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (context) {
       return Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          8,
+          20,
+          20 + MediaQuery.paddingOf(context).bottom,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              "Logout?",
-              style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold),
+            Text(
+              'Log out?',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
-              "Are you sure you want to logout?",
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 18,
-                color: Colors.grey[700],
-              ),
+              'You’ll need to sign in again to access your data.',
               textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(color: muted),
             ),
-            const SizedBox(height: 48),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(context),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    child: const Text("Cancel",
-                        style: TextStyle(fontSize: 16, color: Colors.white)),
-                  ),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: () async {
+                Navigator.pop(context);
+                await FirebaseAuth.instance.signOut();
+                if (!context.mounted) return;
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(builder: (context) => const Welcomepage()),
+                  (route) => false,
+                );
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: _SettingsColors.brandGreen,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      Navigator.pushAndRemoveUntil(
-                          context,
-                          MaterialPageRoute(
-                              builder: (context) => const Welcomepage()),
-                          (route) => false);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF005341),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    child: const Text("Logout",
-                        style: TextStyle(fontSize: 16, color: Colors.white)),
-                  ),
-                ),
-              ],
+              ),
+              child: const Text('Log out'),
+            ),
+            const SizedBox(height: 10),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
             ),
           ],
         ),

@@ -1,9 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fintrack_app/database.dart';
-import 'package:fintrack_app/providers/SettingsScreen.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:fintrack_app/components/month_period_strip.dart';
+import 'package:fintrack_app/components/page_header.dart';
+import 'package:fintrack_app/theme/category_icons.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:fintrack_app/Main%20Screens/CreateBudgetPage.dart';
+import 'package:fintrack_app/components/create_budget_sheet.dart';
+import 'package:fintrack_app/theme/app_scroll_behavior.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
 class BudgetScreen extends StatefulWidget {
@@ -78,150 +81,67 @@ class _BudgetScreenState extends State<BudgetScreen> {
     });
   }
 
-  final user = FirebaseAuth.instance.currentUser!;
-  final userimg = FirebaseAuth.instance.currentUser!.photoURL;
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(200),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [
-                Color(0xFF005341),
-                Color(0xFF43A047),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: const BorderRadius.only(
-              bottomLeft: Radius.circular(0),
-              bottomRight: Radius.circular(50),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.2),
-                blurRadius: 1,
-                spreadRadius: 2,
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              AppBar(
-                flexibleSpace: Container(
-                  decoration: const BoxDecoration(),
-                ),
-                backgroundColor: Colors.transparent,
-                automaticallyImplyLeading: false,
-                elevation: 0,
-                title: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () {
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const SettingsScreen(),
-                            ));
-                      },
-                      icon: CircleAvatar(
-                        radius: 24,
-                        backgroundImage: user.photoURL != null
-                            ? NetworkImage(user.photoURL!)
-                            : const AssetImage(
-                                    "assets/images/icons8-user-48 (1).png")
-                                as ImageProvider,
-                      ),
-                    ),
-
-                    const SizedBox(
-                      width: 90,
-                    ), // To create spacing if needed on the left
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: const [
-                        SizedBox(height: 10), // Moves the text down
-                        Text(
-                          'Budget',
-                          style: TextStyle(
-                            fontSize: 20,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              // Month and Year Selector inside AppBar
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10.0),
-                child: MonthYearSelector(
-                  currentMonth: months[currentMonthIndex],
-                  currentYear: currentYear,
-                  onPrevious: previousMonth,
-                  onNext: nextMonth,
-                ),
-              ),
-            ],
-          ),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 96, right: 4),
+        child: FloatingActionButton.extended(
+          heroTag: 'fintrack_budget_create_fab',
+          onPressed: () {
+            showCreateBudgetSheet(
+              context,
+              month: currentMonthIndex + 1,
+              year: currentYear,
+            );
+          },
+          backgroundColor: const Color(0xFF43A047),
+          foregroundColor: Colors.white,
+          icon: const Icon(CupertinoIcons.add),
+          label: const Text('Create budget'),
         ),
       ),
-      body: budgetdetails(budgetStream, currentMonthIndex, currentYear),
-    );
-  }
-}
-
-class MonthYearSelector extends StatelessWidget {
-  final String currentMonth;
-  final int currentYear;
-  final VoidCallback onPrevious;
-  final VoidCallback onNext;
-
-  const MonthYearSelector({
-    super.key,
-    required this.currentMonth,
-    required this.currentYear,
-    required this.onPrevious,
-    required this.onNext,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
-            onPressed: onPrevious,
-          ),
-          Column(
-            children: [
-              Text(
-                currentMonth,
-                style: const TextStyle(
-                    fontSize: 18,
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const FintrackPageHeader(
+              title: 'Budget',
+              subtitle: 'Monthly limits and progress.',
+            ),
+            MonthPeriodStrip(
+              monthIndex: currentMonthIndex,
+              year: currentYear,
+              monthNames: months,
+              onMonthSelected: (index) {
+                setState(() {
+                  currentMonthIndex = index;
+                  getontheload();
+                });
+              },
+              onPrevious: previousMonth,
+              onNext: nextMonth,
+              onToday: () {
+                final now = DateTime.now();
+                setState(() {
+                  currentMonthIndex = now.month - 1;
+                  currentYear = now.year;
+                  getontheload();
+                });
+              },
+            ),
+            Expanded(
+              child: budgetdetails(
+                budgetStream,
+                currentMonthIndex,
+                currentYear,
               ),
-              Text(
-                "$currentYear",
-                style: const TextStyle(fontSize: 14, color: Colors.white),
-              ),
-            ],
-          ),
-          IconButton(
-            icon: const Icon(Icons.arrow_forward_ios, color: Colors.white),
-            onPressed: onNext,
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -241,7 +161,9 @@ Widget budgetdetails(
 
       return SingleChildScrollView(
         padding: const EdgeInsets.only(bottom: 100),
+        physics: const FintrackScrollPhysics(),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             if (!snapshot.hasData || snapshot.data.docs.isEmpty) ...[
               const SizedBox(height: 20),
@@ -260,7 +182,7 @@ Widget budgetdetails(
                           // delete budget
                           await Budgetservice().deleteBudget(ds.id);
                         }),
-                        icon: Icons.delete,
+                        icon: CupertinoIcons.delete,
                         backgroundColor: Colors.red,
                       ),
                     ],
@@ -287,7 +209,7 @@ Widget budgetdetails(
                           const SizedBox(height: 10),
                           Row(
                             children: [
-                              const Icon(Icons.shopping_cart,
+                              const Icon(CategoryIcons.shopping,
                                   color: Colors.green),
                               const SizedBox(width: 10),
                               Text(ds['category'],
@@ -361,39 +283,7 @@ Widget budgetdetails(
                   ),
                 );
               }).toList(),
-            const SizedBox(height: 30),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 30),
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  minimumSize: const Size(double.infinity, 50),
-                ),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => CreateBudgetPage(
-                        month: currentMonthIndex + 1,
-                        year: currentYear,
-                      ),
-                    ),
-                  );
-                },
-                child: const Text(
-                  "Create Budget",
-                  style: TextStyle(
-                    fontFamily: 'inter',
-                    color: Colors.white,
-                    fontSize: 18,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 60),
+            const SizedBox(height: 120),
           ],
         ),
       );

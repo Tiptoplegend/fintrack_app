@@ -1,4 +1,6 @@
 import 'package:fintrack_app/database.dart';
+import 'package:fintrack_app/theme/category_icons.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 class Category {
@@ -32,11 +34,11 @@ class _CategoriesPageState extends State<CategoriesPage> {
   void initState() {
     super.initState();
     categories.addAll([
-      Category(name: "Food", icon: Icons.fastfood),
-      Category(name: "Transportation", icon: Icons.directions_car),
-      Category(name: "Entertainment", icon: Icons.movie),
-      Category(name: "Utilities", icon: Icons.home_repair_service),
-      Category(name: "Shopping", icon: Icons.shopping_bag),
+      Category(name: 'Food', icon: CategoryIcons.food),
+      Category(name: 'Transportation', icon: CategoryIcons.transportation),
+      Category(name: 'Entertainment', icon: CategoryIcons.entertainment),
+      Category(name: 'Utilities', icon: CategoryIcons.utilities),
+      Category(name: 'Shopping', icon: CategoryIcons.shopping),
     ]);
     _fetchCategories();
   }
@@ -154,7 +156,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             child: ListTile(
               leading: Icon(
-                category.icon ?? Icons.category,
+                category.icon ?? CategoryIcons.generic,
                 size: 30,
                 color: Colors.green,
               ),
@@ -179,7 +181,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
               //     : null,
               trailing: category.isUserCreated
                   ? IconButton(
-                      icon: const Icon(Icons.delete),
+                      icon: const Icon(CupertinoIcons.delete),
                       onPressed: () async {
                         if (category.docId != null) {
                           try {

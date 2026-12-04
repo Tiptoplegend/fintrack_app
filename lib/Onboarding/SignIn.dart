@@ -1,10 +1,11 @@
 import 'package:fintrack_app/Forgetpassword.dart';
 import 'package:fintrack_app/Navigation.dart';
 import 'package:fintrack_app/Onboarding/SignUp.dart';
+import 'package:fintrack_app/Onboarding/auth_ui.dart';
 import 'package:fintrack_app/auth.dart';
 import 'package:fintrack_app/debug_log.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/gestures.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 class Signin extends StatefulWidget {
@@ -15,93 +16,82 @@ class Signin extends StatefulWidget {
 }
 
 class _SigninState extends State<Signin> {
-  bool _isPasswordVisible = false; // Password visibility state
-  bool _isLoading = false; // Global loading state
+  bool _isPasswordVisible = false;
+  bool _isLoading = false;
   String email = '';
   String password = '';
 
-  TextEditingController emailController = TextEditingController();
-  TextEditingController passwordController = TextEditingController();
-
+  final TextEditingController emailController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
-  // Start Loading
-  void _startLoading() {
-    setState(() {
-      _isLoading = true;
-    });
-  }
+  void _startLoading() => setState(() => _isLoading = true);
 
-  // Stop Loading
-  void _stopLoading() {
-    setState(() {
-      _isLoading = false;
-    });
-  }
+  void _stopLoading() => setState(() => _isLoading = false);
 
-  // Sign in with Email & Password
   Future<void> userLogin() async {
     if (!mounted) return;
-    _startLoading(); // Start loading animation
+    _startLoading();
 
     try {
       await FirebaseAuth.instance
           .signInWithEmailAndPassword(email: email, password: password);
 
-      if (mounted) {
-        Navigator.pushReplacement(
-            context, MaterialPageRoute(builder: (context) => Navigation()));
-      }
+      if (!mounted) return;
+      _stopLoading();
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => Navigation()),
+      );
     } on FirebaseAuthException catch (e, st) {
       if (!mounted) return;
+      _stopLoading();
+      appLog(
+        'Email login failed',
+        error: '${e.code}: ${e.message}',
+        stackTrace: st,
+      );
 
-      _stopLoading(); // Stop loading if error occurs
-      appLog('Email login failed', error: '${e.code}: ${e.message}', stackTrace: st);
-
-      String errorMessage = "An error occurred, please try again.";
-
+      String errorMessage = 'An error occurred, please try again.';
       if (e.code == 'user-not-found') {
-        errorMessage = "No user found for that email.";
+        errorMessage = 'No user found for that email.';
       } else if (e.code == 'wrong-password') {
-        errorMessage = "Wrong password provided.";
+        errorMessage = 'Wrong password provided.';
       }
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: Colors.red,
-          content: Text(
-            errorMessage,
-            style: TextStyle(fontSize: 18),
-          ),
+          backgroundColor: Colors.red.shade700,
+          content: Text(errorMessage, style: const TextStyle(fontSize: 16)),
         ),
       );
     }
   }
 
-  // Google Sign-In with Unified Loading State
   Future<void> googleSignIn() async {
     if (!mounted) return;
-    _startLoading(); // Start loading animation
+    _startLoading();
 
     try {
       await AuthMethods().signInwithGoogle(context);
 
-      if (mounted) {
-        Navigator.pushReplacement(
-            context, MaterialPageRoute(builder: (context) => Navigation()));
-      }
+      if (!mounted) return;
+      _stopLoading();
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => Navigation()),
+      );
     } catch (e, st) {
       if (!mounted) return;
-
-      _stopLoading(); // Stop loading if error occurs
+      _stopLoading();
       appLog('Google sign-in UI error', error: e, stackTrace: st);
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: Colors.red,
-          content: Text(
-            "Google sign-in failed. Please try again.",
-            style: TextStyle(fontSize: 18),
+          backgroundColor: Colors.red.shade700,
+          content: const Text(
+            'Google sign-in failed. Please try again.',
+            style: TextStyle(fontSize: 16),
           ),
         ),
       );
@@ -112,231 +102,129 @@ class _SigninState extends State<Signin> {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        Scaffold(
-          appBar: AppBar(
-            flexibleSpace: Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFF005341), Color(0xFF43A047)],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                ),
-              ),
-            ),
-            elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.white),
-              onPressed: () {
-                Navigator.pop(context);
-              },
-            ),
-            title: const Text(
-              'Login',
-              style: TextStyle(
-                  fontSize: 24, fontFamily: 'Inter', color: Colors.white),
-            ),
-            centerTitle: true,
-          ),
-          body: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 5),
-                    _WelcomeText(),
-                    const SizedBox(height: 2),
-                    _Text(),
-                    const SizedBox(height: 30),
-                    _EmailField(),
-                    const SizedBox(height: 30),
-                    _Password(),
-                    const SizedBox(height: 30),
-                    _LoginButton(), // Login button
-                    const SizedBox(height: 5),
-                    _ForgotPassword(),
-                    const SizedBox(height: 20),
-                    _Account_yet(),
-                    const SizedBox(height: 30),
-                    _Continue(), // Google Sign-In button
-                  ],
-                ),
+        AuthScreenShell(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const AuthBackButton(),
+                  const SizedBox(height: 20),
+                  const AuthPageHeader(
+                    title: 'Welcome Back',
+                    subtitle: 'Sign in to continue to FinTrack.',
+                  ),
+                  const SizedBox(height: 32),
+                  AuthTextField(
+                    controller: emailController,
+                    label: 'Email',
+                    hint: 'Enter your email',
+                    prefixIcon: CupertinoIcons.mail,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Please enter your email'
+                        : null,
+                  ),
+                  const SizedBox(height: 22),
+                  AuthTextField(
+                    controller: passwordController,
+                    label: 'Password',
+                    hint: 'Enter your password',
+                    prefixIcon: CupertinoIcons.lock,
+                    obscureText: !_isPasswordVisible,
+                    textInputAction: TextInputAction.done,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Please enter your password'
+                        : null,
+                    suffix: IconButton(
+                      icon: Icon(
+                        _isPasswordVisible
+                            ? CupertinoIcons.eye
+                            : CupertinoIcons.eye_slash,
+                        color: AuthColors.subtitle,
+                      ),
+                      onPressed: () => setState(
+                        () => _isPasswordVisible = !_isPasswordVisible,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  AuthTextLink(
+                    text: 'Forgot Password?',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const Forgetpassword(),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  AuthPrimaryButton(
+                    label: 'Log In',
+                    onPressed: _isLoading
+                        ? null
+                        : () {
+                            if (_formKey.currentState!.validate()) {
+                              email = emailController.text.trim();
+                              password = passwordController.text.trim();
+                              userLogin();
+                            }
+                          },
+                  ),
+                  const SizedBox(height: 28),
+                  const AuthOrDivider(),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AuthGoogleButton(
+                          compact: true,
+                          onPressed: _isLoading ? null : googleSignIn,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: AuthAppleButton(
+                          onPressed: _isLoading
+                              ? null
+                              : () {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Apple sign-in is coming soon.',
+                                      ),
+                                    ),
+                                  );
+                                },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 32),
+                  AuthFooterPrompt(
+                    leading: "Don't have an account? ",
+                    actionLabel: 'Sign up',
+                    onAction: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const SignUpPage(),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
           ),
         ),
-        if (_isLoading)
-          _LoadingOverlay(), // Show loading overlay when signing in
+        if (_isLoading) const AuthLoadingOverlay(),
       ],
-    );
-  }
-
-  Widget _WelcomeText() {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Text(
-        'Welcome Back!',
-        style: TextStyle(
-            fontFamily: 'Inter', fontSize: 24, fontWeight: FontWeight.bold),
-      ),
-    );
-  }
-
-  Widget _Text() {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Text(
-        "Let’s get you back to managing your finances.",
-        style: TextStyle(fontFamily: 'Inter', fontSize: 16),
-      ),
-    );
-  }
-
-  Widget _EmailField() {
-    return TextFormField(
-      controller: emailController,
-      validator: (value) =>
-          value == null || value.trim().isEmpty ? 'Please Enter Email' : null,
-      decoration: InputDecoration(
-        labelText: 'Email',
-        filled: true,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
-      ),
-    );
-  }
-
-  Widget _Password() {
-    return TextFormField(
-      controller: passwordController,
-      validator: (value) => value == null || value.trim().isEmpty
-          ? 'Please Enter your Password'
-          : null,
-      obscureText: !_isPasswordVisible,
-      decoration: InputDecoration(
-        labelText: 'Password',
-        filled: true,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
-        suffixIcon: IconButton(
-          icon: Icon(
-              _isPasswordVisible ? Icons.visibility : Icons.visibility_off),
-          onPressed: () =>
-              setState(() => _isPasswordVisible = !_isPasswordVisible),
-        ),
-      ),
-    );
-  }
-
-  Widget _LoginButton() {
-    return ElevatedButton(
-      onPressed: _isLoading
-          ? null
-          : () {
-              if (_formKey.currentState!.validate()) {
-                email = emailController.text.trim();
-                password = passwordController.text.trim();
-                userLogin();
-              }
-            },
-      style: ElevatedButton.styleFrom(
-        minimumSize: Size(double.infinity, 50),
-        backgroundColor: Colors.green[600],
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-      ),
-      child: Text("Login",
-          style: TextStyle(
-              fontSize: 18, fontFamily: 'Inter', color: Colors.white)),
-    );
-  }
-
-  Widget _ForgotPassword() {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: TextButton(
-        onPressed: () {
-          // Handle the forgot password logic
-        },
-        child: RichText(
-          text: TextSpan(
-            text: 'Forgot Password?',
-            style: TextStyle(
-              color: Colors.blue, 
-              fontFamily: 'Inter',
-              fontSize: 14,
-            ),
-            recognizer: TapGestureRecognizer()
-              ..onTap = () {
-                // Handle Forgot Password click
-                Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => Forgetpassword(),
-                    ));
-              },
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _Account_yet() {
-    return Center(
-      child: GestureDetector(
-        onTap: () {
-          // Navigate to login screen
-        },
-        child: RichText(
-          text: TextSpan(
-            text: "Don't have an account yet? ",
-            style: TextStyle(
-              color: Colors.grey,
-              fontSize: 16,
-            ),
-            children: [
-              TextSpan(
-                text: "Sign up",
-                style: TextStyle(
-                  color: Colors.blue,
-                  decoration: TextDecoration.underline,
-                ),
-                recognizer: TapGestureRecognizer()
-                  ..onTap = () {
-                    // Handle Sign up click
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => SignUpPage()),
-                    );
-                  },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _Continue() {
-    return ElevatedButton.icon(
-      onPressed: _isLoading ? null : googleSignIn,
-      style: ElevatedButton.styleFrom(
-        minimumSize: Size(double.infinity, 50),
-        backgroundColor: Colors.white,
-        side: BorderSide(color: Colors.grey, width: 0.1),
-      ),
-      icon: Image.asset('assets/google_icon0.png', width: 33, height: 33),
-      label: Text("Continue with Google",
-          style: TextStyle(
-              color: Colors.black, fontSize: 16, fontFamily: 'Inter')),
-    );
-  }
-
-  Widget _LoadingOverlay() {
-    return Container(
-      color: Colors.black.withOpacity(0.6),
-      child: Center(
-        child: CircularProgressIndicator(color: Colors.white),
-      ),
     );
   }
 }

@@ -1,6 +1,9 @@
 import 'package:fintrack_app/Data/expense_data.dart';
 import 'package:fintrack_app/Datetime/date_time_helper.dart';
 import 'package:fintrack_app/bar%20Graph/bar_graph.dart';
+import 'package:fintrack_app/components/month_period_strip.dart';
+import 'package:fintrack_app/components/page_header.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -21,6 +24,7 @@ class _ExpenseSummaryState extends State<ExpenseSummary> {
   DateTime? _currentMonthStart;
   bool _showFirstHalf = true;
   int? _currentYearStart; // New: Tracks start year of 5-year period
+  DateTime? _selectedWeekDay;
 
   @override
   void initState() {
@@ -129,6 +133,117 @@ class _ExpenseSummaryState extends State<ExpenseSummary> {
     return "$startYear - ${startYear + 4}";
   }
 
+  void _applyPeriodFilter(String newValue) {
+    setState(() {
+      _selectedFilter = newValue;
+      if (_selectedFilter == 'Weekly') {
+        _currentWeekStart =
+            DateTime.now().subtract(Duration(days: DateTime.now().weekday % 7));
+      } else if (_selectedFilter == 'Monthly') {
+        _showFirstHalf = true;
+        _currentMonthStart = DateTime(DateTime.now().year, 1, 1);
+      } else if (_selectedFilter == 'Yearly') {
+        _currentYearStart = DateTime.now().year - 2;
+      }
+    });
+  }
+
+  void _showPeriodFilterSheet(BuildContext context) {
+    const options = [
+      ('Weekly', CupertinoIcons.calendar, 'Daily bars for the current week'),
+      ('Monthly', CupertinoIcons.calendar_today, 'Six months at a time'),
+      ('Yearly', CupertinoIcons.chart_bar_alt_fill, 'Five-year overview'),
+    ];
+
+    final theme = Theme.of(context);
+    final surface = theme.colorScheme.surface;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return Container(
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 8),
+                Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Chart period',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(sheetContext),
+                        icon: const Icon(CupertinoIcons.xmark),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                for (final option in options)
+                  ListTile(
+                    leading: Icon(
+                      option.$2,
+                      color: _selectedFilter == option.$1
+                          ? const Color(0xFF43A047)
+                          : theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                    ),
+                    title: Text(
+                      option.$1,
+                      style: TextStyle(
+                        fontWeight: _selectedFilter == option.$1
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    ),
+                    subtitle: Text(
+                      option.$3,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                      ),
+                    ),
+                    trailing: _selectedFilter == option.$1
+                        ? const Icon(
+                            CupertinoIcons.check_mark_circled_solid,
+                            color: Color(0xFF43A047),
+                          )
+                        : null,
+                    onTap: () {
+                      _applyPeriodFilter(option.$1);
+                      Navigator.pop(sheetContext);
+                    },
+                  ),
+                const SizedBox(height: 12),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   String _getMonthName(int month) {
     const months = [
       "Jan",
@@ -170,7 +285,7 @@ class _ExpenseSummaryState extends State<ExpenseSummary> {
       builder: (context, value, child) => Column(
         children: [
           Padding(
-            padding: const EdgeInsets.only(right: 20, top: 10, left: 20),
+            padding: const EdgeInsets.only(right: 20, top: 4, left: 20, bottom: 4),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -183,145 +298,102 @@ class _ExpenseSummaryState extends State<ExpenseSummary> {
                           : _selectedFilter == 'Monthly'
                               ? 'GHC ${calculateHalfYearTotal(value, _currentMonthStart!.year, _showFirstHalf).toStringAsFixed(2)}'
                               : 'GHC ${calculateFiveYearTotal(value, _currentYearStart!).toStringAsFixed(2)}',
-                      style: TextStyle(
-                        fontSize: 23,
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurface,
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontSize: 22,
                       ),
                     ),
                     Text(
                       _selectedFilter == 'Weekly'
-                          ? 'Total Weekly expense'
+                          ? 'Weekly total'
                           : _selectedFilter == 'Monthly'
-                              ? 'Monthly expense'
-                              : 'Five-Year expense',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: isDarkMode ? Colors.white : Colors.black,
+                              ? 'Monthly total'
+                              : '5-year total',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface
+                            .withValues(alpha: 0.55),
                       ),
                     ),
                   ],
                 ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey),
-                    borderRadius: BorderRadius.circular(10),
-                    color: isDarkMode ? Colors.grey[800] : Colors.white,
-                  ),
-                  child: DropdownButton<String>(
-                    value: _selectedFilter,
-                    underline: const SizedBox(),
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: isDarkMode ? Colors.white : Colors.black,
-                    ),
-                    items: <String>['Weekly', 'Monthly', 'Yearly']
-                        .map((String value) {
-                      return DropdownMenuItem<String>(
-                        value: value,
-                        child: Text(value),
-                      );
-                    }).toList(),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _selectedFilter = newValue!;
-                        if (_selectedFilter == 'Weekly') {
-                          _currentWeekStart = DateTime.now().subtract(
-                              Duration(days: DateTime.now().weekday % 7));
-                        } else if (_selectedFilter == 'Monthly') {
-                          _showFirstHalf = true;
-                          _currentMonthStart =
-                              DateTime(DateTime.now().year, 1, 1);
-                        } else if (_selectedFilter == 'Yearly') {
-                          _currentYearStart =
-                              DateTime.now().year - 2; // e.g., 2023 in 2025
-                        }
-                      });
-                    },
-                  ),
+                _PeriodFilterChip(
+                  selected: _selectedFilter,
+                  isDark: isDarkMode,
+                  onTap: () => _showPeriodFilterSheet(context),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 10),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: isDarkMode ? Colors.grey[800]! : Colors.white,
-                  width: 3.0,
-                ),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton(
-                    onPressed: () {
-                      setState(() {
-                        if (_selectedFilter == 'Weekly') {
-                          _currentWeekStart = _currentWeekStart
-                              .subtract(const Duration(days: 7));
-                        } else if (_selectedFilter == 'Monthly') {
-                          _showFirstHalf = !_showFirstHalf;
-                          _currentMonthStart = DateTime(
-                            _currentMonthStart!.year,
-                            _showFirstHalf ? 1 : 7,
-                            1,
-                          );
-                        } else if (_selectedFilter == 'Yearly') {
-                          _currentYearStart =
-                              _currentYearStart! - 5; // Previous 5 years
-                        }
-                      });
-                    },
-                    icon: const Icon(Icons.arrow_back_ios_new),
-                  ),
-                  const SizedBox(width: 20),
-                  Expanded(
-                    child: Text(
-                      _selectedFilter == 'Weekly'
-                          ? getWeekRange(_currentWeekStart)
-                          : _selectedFilter == 'Monthly'
-                              ? getMonthRange(_showFirstHalf)
-                              : getYearRange(_currentYearStart!),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ),
-                  const SizedBox(width: 20),
-                  IconButton(
-                    onPressed: () {
-                      setState(() {
-                        if (_selectedFilter == 'Weekly') {
-                          _currentWeekStart =
-                              _currentWeekStart.add(const Duration(days: 7));
-                        } else if (_selectedFilter == 'Monthly') {
-                          _showFirstHalf = !_showFirstHalf;
-                          _currentMonthStart = DateTime(
-                            _currentMonthStart!.year,
-                            _showFirstHalf ? 1 : 7,
-                            1,
-                          );
-                        } else if (_selectedFilter == 'Yearly') {
-                          _currentYearStart =
-                              _currentYearStart! + 5; // Next 5 years
-                        }
-                      });
-                    },
-                    icon: const Icon(Icons.arrow_forward_ios),
-                  ),
-                ],
-              ),
-            ),
-          ),
           const SizedBox(height: 20),
-          SizedBox(
-            height: 220,
+          if (_selectedFilter == 'Weekly')
+            WeekPeriodStrip(
+              weekStart: _currentWeekStart,
+              primaryLabel: getWeekRange(_currentWeekStart),
+              selectedDay: _selectedWeekDay,
+              onDaySelected: (day) =>
+                  setState(() => _selectedWeekDay = day),
+              onPrevious: () {
+                setState(() {
+                  _currentWeekStart =
+                      _currentWeekStart.subtract(const Duration(days: 7));
+                  _selectedWeekDay = null;
+                });
+              },
+              onNext: () {
+                setState(() {
+                  _currentWeekStart =
+                      _currentWeekStart.add(const Duration(days: 7));
+                  _selectedWeekDay = null;
+                });
+              },
+              onToday: () {
+                setState(() {
+                  _currentWeekStart = DateTime.now().subtract(
+                    Duration(days: DateTime.now().weekday % 7),
+                  );
+                  _selectedWeekDay = null;
+                });
+              },
+            )
+          else
+            PeriodNavigator(
+              secondaryLabel: _selectedFilter == 'Monthly' ? 'Period' : 'Years',
+              primaryLabel: _selectedFilter == 'Monthly'
+                  ? getMonthRange(_showFirstHalf)
+                  : getYearRange(_currentYearStart!),
+              onPrevious: () {
+                setState(() {
+                  if (_selectedFilter == 'Monthly') {
+                    _showFirstHalf = !_showFirstHalf;
+                    _currentMonthStart = DateTime(
+                      _currentMonthStart!.year,
+                      _showFirstHalf ? 1 : 7,
+                      1,
+                    );
+                  } else {
+                    _currentYearStart = _currentYearStart! - 5;
+                  }
+                });
+              },
+              onNext: () {
+                setState(() {
+                  if (_selectedFilter == 'Monthly') {
+                    _showFirstHalf = !_showFirstHalf;
+                    _currentMonthStart = DateTime(
+                      _currentMonthStart!.year,
+                      _showFirstHalf ? 1 : 7,
+                      1,
+                    );
+                  } else {
+                    _currentYearStart = _currentYearStart! + 5;
+                  }
+                });
+              },
+            ),
+          const SizedBox(height: 24),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: SizedBox(
+            height: 200,
             child: _selectedFilter == 'Weekly'
                 ? MyBarGraph(
                     maxY: calculateWeeklyMax(value, sunday, monday, tuesday,
@@ -408,8 +480,69 @@ class _ExpenseSummaryState extends State<ExpenseSummary> {
                           ]
                         },
                       ),
+            ),
           ),
+          const SizedBox(height: 8),
         ],
+      ),
+    );
+  }
+}
+
+class _PeriodFilterChip extends StatelessWidget {
+  const _PeriodFilterChip({
+    required this.selected,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final String selected;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final border = isDark
+        ? Colors.white.withValues(alpha: 0.12)
+        : const Color(0xFFE5E7EB);
+    final fill = isDark ? const Color(0xFF1A1F1C) : const Color(0xFFF9FAFB);
+
+    return Material(
+      color: fill,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                CupertinoIcons.slider_horizontal_3,
+                size: 18,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                selected,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 2),
+              Icon(
+                CupertinoIcons.chevron_down,
+                size: 22,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

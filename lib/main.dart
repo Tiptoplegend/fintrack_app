@@ -2,6 +2,7 @@ import 'package:fintrack_app/Api/firebase_api.dart';
 import 'package:fintrack_app/Data/expense_data.dart';
 import 'package:fintrack_app/notifications.dart';
 import 'package:fintrack_app/providers/theme.dart';
+import 'package:fintrack_app/theme/app_scroll_behavior.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -11,7 +12,9 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fintrack_app/Onboarding/Splashscreen.dart';
+import 'package:fintrack_app/providers/app_lock_controller.dart';
 import 'package:fintrack_app/providers/theme_provider.dart';
+import 'package:fintrack_app/security/app_lock_overlay.dart';
 
 final navigatorkey = GlobalKey<NavigatorState>();
 void main() async {
@@ -23,7 +26,11 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
   appLog('App: Firebase ready');
-  await FirebaseApi().initNotifications();
+  try {
+    await FirebaseApi().initNotifications();
+  } catch (e, st) {
+    appLog('FCM init skipped', error: e, stackTrace: st);
+  }
   final prefs = await SharedPreferences.getInstance();
 
   // Load theme preference
@@ -50,20 +57,28 @@ class FinTrackApp extends StatelessWidget {
         ChangeNotifierProvider(
             create: (_) => ThemeProvider()..setTheme(initialTheme)),
         ChangeNotifierProvider(create: (context) => ExpenseData()),
+        ChangeNotifierProvider(create: (_) => AppLockController()),
       ],
       child: Consumer<ThemeProvider>(
         builder: (context, themeProvider, child) {
-          return MaterialApp(
-            title: 'Fintrack App',
-            theme: AppThemes.lightTheme,
-            darkTheme: AppThemes.darkTheme,
-            themeMode: themeProvider.themeMode,
-            home: const SplashScreen(),
-            navigatorKey: navigatorkey,
-            routes: {
-              '/notification_screen': (context) => const Notifications(),
-            },
-            debugShowCheckedModeBanner: false,
+          final lockController = context.read<AppLockController>();
+          return AppLockLifecycleWatcher(
+            controller: lockController,
+            child: MaterialApp(
+              title: 'Fintrack App',
+              theme: AppThemes.lightTheme,
+              darkTheme: AppThemes.darkTheme,
+              themeMode: themeProvider.themeMode,
+              scrollBehavior: const FintrackScrollBehavior(),
+              home: const SplashScreen(),
+              navigatorKey: navigatorkey,
+              routes: {
+                '/notification_screen': (context) => const Notifications(),
+              },
+              debugShowCheckedModeBanner: false,
+              builder: (context, child) =>
+                  AppLockOverlay(child: child),
+            ),
           );
         },
       ),

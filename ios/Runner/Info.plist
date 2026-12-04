@@ -62,5 +62,7 @@
 	</array>
 	<key>GIDClientID</key>
 	<string>296412863207-sdi6tkb697mn2fiib7h1k3igrmssbmdg.apps.googleusercontent.com</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>FinTrack uses Face ID to unlock the app without signing you out.</string>
 </dict>
 </plist>

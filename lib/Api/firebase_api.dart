@@ -37,7 +37,6 @@ class FirebaseApi {
         appLog('FCM: getToken skipped', error: e.message);
       } else {
         appLog('FCM: getToken failed', error: e, stackTrace: st);
-        rethrow;
       }
     }
 

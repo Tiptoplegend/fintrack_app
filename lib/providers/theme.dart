@@ -1,3 +1,4 @@
+import 'package:fintrack_app/theme/app_typography.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -7,11 +8,13 @@ abstract final class AppColors {
   static const brandGreen = Color(0xFF43A047);
   static const headerGradient = [brandDark, brandGreen];
 
-  static const lightScaffold = Color(0xFFF4F6F5);
-  static const darkScaffold = Color(0xFF0D0F0E);
-  static const darkSurface = Color(0xFF1A1F1C);
-  static const darkCard = Color(0xFF242B27);
-  static const darkDivider = Color(0xFF3A4540);
+  static const lightScaffold = Color(0xFFFFFFFF);
+  static const darkScaffold = Color(0xFF0B0E0D);
+  static const darkSurface = Color(0xFF141917);
+  static const darkCard = Color(0xFF1E2421);
+  static const darkDivider = Color(0xFF2E3531);
+  static const darkOnSurface = Color(0xFFF2F5F3);
+  static const darkMuted = Color(0xFF9AA8A1);
 }
 
 class AppThemes {
@@ -27,10 +30,14 @@ class AppThemes {
       primary: AppColors.brandDark,
       onPrimary: Colors.white,
       secondary: AppColors.brandGreen,
-      surface: Colors.white,
+      surface: AppColors.lightScaffold,
       onSurface: Color(0xFF1A1A1A),
+      surfaceTint: Colors.transparent,
     ),
     scaffoldBackgroundColor: AppColors.lightScaffold,
+    canvasColor: AppColors.lightScaffold,
+    textTheme: AppTypography.lightTextTheme,
+    primaryTextTheme: AppTypography.lightTextTheme,
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.brandDark,
       foregroundColor: Colors.white,
@@ -38,7 +45,7 @@ class AppThemes {
       centerTitle: true,
       titleTextStyle: TextStyle(
         color: Colors.white,
-        fontSize: 20,
+        fontSize: 17,
         fontWeight: FontWeight.w600,
         fontFamily: _fontFamily,
       ),
@@ -54,9 +61,12 @@ class AppThemes {
     dialogTheme: DialogThemeData(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      titleTextStyle: AppTypography.lightTextTheme.titleLarge,
+      contentTextStyle: AppTypography.lightTextTheme.bodyMedium,
     ),
     listTileTheme: const ListTileThemeData(
       iconColor: AppColors.brandGreen,
+      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 2),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -70,19 +80,26 @@ class AppThemes {
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.brandGreen,
         foregroundColor: Colors.white,
+        textStyle: const TextStyle(
+          fontFamily: _fontFamily,
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: AppColors.brandGreen,
     ),
-    textTheme: const TextTheme(
-      bodyLarge: TextStyle(color: Color(0xFF1A1A1A)),
-      bodyMedium: TextStyle(color: Color(0xFF333333)),
-      titleMedium: TextStyle(
-        color: Color(0xFF1A1A1A),
-        fontWeight: FontWeight.bold,
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
   );
 
@@ -95,12 +112,18 @@ class AppThemes {
       brightness: Brightness.dark,
       primary: AppColors.brandGreen,
       onPrimary: Colors.white,
-      secondary: AppColors.brandDark,
-      surface: AppColors.darkSurface,
-      onSurface: Color(0xFFE8ECE9),
+      secondary: AppColors.brandGreen,
+      surface: AppColors.darkScaffold,
+      onSurface: AppColors.darkOnSurface,
+      onSurfaceVariant: AppColors.darkMuted,
       surfaceContainerHighest: AppColors.darkCard,
+      surfaceTint: Colors.transparent,
+      outline: AppColors.darkDivider,
     ),
     scaffoldBackgroundColor: AppColors.darkScaffold,
+    canvasColor: AppColors.darkScaffold,
+    textTheme: AppTypography.darkTextTheme,
+    primaryTextTheme: AppTypography.darkTextTheme,
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.brandDark,
       foregroundColor: Colors.white,
@@ -108,7 +131,7 @@ class AppThemes {
       centerTitle: true,
       titleTextStyle: TextStyle(
         color: Colors.white,
-        fontSize: 20,
+        fontSize: 17,
         fontWeight: FontWeight.w600,
         fontFamily: _fontFamily,
       ),
@@ -123,46 +146,72 @@ class AppThemes {
       ),
     ),
     dividerColor: AppColors.darkDivider,
-    dialogTheme: const DialogThemeData(
+    dialogTheme: DialogThemeData(
       backgroundColor: AppColors.darkCard,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(16)),
       ),
+      titleTextStyle: AppTypography.darkTextTheme.titleLarge,
+      contentTextStyle: AppTypography.darkTextTheme.bodyMedium,
     ),
     listTileTheme: const ListTileThemeData(
       iconColor: AppColors.brandGreen,
       textColor: Color(0xFFE8ECE9),
+      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 2),
     ),
     inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: AppColors.darkCard,
+      filled: false,
+      fillColor: Colors.transparent,
+      hintStyle: const TextStyle(color: AppColors.darkMuted),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: AppColors.darkDivider),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.darkDivider),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.brandGreen, width: 1.5),
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.brandGreen,
         foregroundColor: Colors.white,
+        textStyle: const TextStyle(
+          fontFamily: _fontFamily,
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
       color: AppColors.brandGreen,
     ),
-    textTheme: const TextTheme(
-      bodyLarge: TextStyle(color: Color(0xFFE8ECE9)),
-      bodyMedium: TextStyle(color: Color(0xFFB8C0BC)),
-      titleMedium: TextStyle(
-        color: Color(0xFFE8ECE9),
-        fontWeight: FontWeight.bold,
-      ),
-    ),
     iconTheme: const IconThemeData(color: Color(0xFFE8ECE9)),
     cupertinoOverrideTheme: const CupertinoThemeData(
       brightness: Brightness.dark,
       primaryColor: AppColors.brandGreen,
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AppColors.darkScaffold,
+      modalBackgroundColor: AppColors.darkScaffold,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: AppColors.darkCard,
+      contentTextStyle: const TextStyle(color: Color(0xFFE8ECE9)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: AppColors.brandGreen,
+      foregroundColor: Colors.white,
     ),
   );
 }

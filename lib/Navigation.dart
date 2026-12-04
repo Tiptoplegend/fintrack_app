@@ -1,13 +1,15 @@
-import 'package:fintrack_app/FAB%20pages/Categories.dart';
-import 'package:fintrack_app/FAB%20pages/Chatbot.dart';
-import 'package:fintrack_app/FAB%20pages/Transactions.dart';
+import 'package:fintrack_app/components/categories_sheet.dart';
+import 'package:fintrack_app/components/transaction_sheet.dart';
+// import 'package:fintrack_app/FAB%20pages/Chatbot.dart';
 import 'package:floaty_nav_bar/floaty_nav_bar.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fintrack_app/Main%20Screens/Analytics.dart';
 import 'package:fintrack_app/Main%20Screens/Goals.dart';
 import 'package:fintrack_app/Main%20Screens/Homepage.dart';
 import 'Main Screens/Budget.dart';
+import 'package:fintrack_app/theme/app_scroll_behavior.dart';
 
 class Navigation extends StatefulWidget {
   final int selectedIndex;
@@ -29,17 +31,20 @@ class _NavigationState extends State<Navigation> {
   static const double _fabGap = 10;
   static const double _menuCircleSize = 48;
 
-  static List<Widget> get _pages => [
-        Homepage(),
-        Analytics(),
-        const Goals(title: null, amount: null),
-        BudgetScreen(),
-      ];
+  static const int _pageCount = 4;
+
+  late final List<Widget> _pages;
 
   @override
   void initState() {
     super.initState();
-    currentIndex = widget.selectedIndex.clamp(0, _pages.length - 1);
+    _pages = const [
+      Homepage(),
+      Analytics(),
+      Goals(title: null, amount: null),
+      BudgetScreen(),
+    ];
+    currentIndex = widget.selectedIndex.clamp(0, _pageCount - 1);
   }
 
   void _selectTab(int index) {
@@ -61,8 +66,8 @@ class _NavigationState extends State<Navigation> {
         heroTag: 'fintrack_main_fab',
         onTap: _toggleFabMenu,
         icon: Icon(
-          isMenuOpen ? Icons.close_rounded : Icons.add_rounded,
-          size: 28,
+          isMenuOpen ? CupertinoIcons.xmark : CupertinoIcons.add,
+          size: 26,
           color: Colors.white,
         ),
       );
@@ -72,10 +77,10 @@ class _NavigationState extends State<Navigation> {
     final unselectedIcon = isDark ? Colors.grey.shade300 : Colors.grey.shade700;
 
     final specs = [
-      (title: 'Home', icon: Icons.home_rounded),
-      (title: 'Stats', icon: Icons.bar_chart_rounded),
-      (title: 'Goals', icon: Icons.flag_rounded),
-      (title: 'Budget', icon: Icons.account_balance_wallet_rounded),
+      (title: 'Home', icon: CupertinoIcons.house),
+      (title: 'Stats', icon: CupertinoIcons.chart_bar),
+      (title: 'Goals', icon: CupertinoIcons.flag),
+      (title: 'Budget', icon: CupertinoIcons.creditcard),
     ];
 
     const selectedTitleStyle = TextStyle(
@@ -188,25 +193,44 @@ class _NavigationState extends State<Navigation> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final menuBottom = _stackedMenuBottom(context);
 
-    return Scaffold(
+    final overlay = currentIndex == 0
+        ? SystemUiOverlayStyle.light
+        : (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlay.copyWith(statusBarColor: Colors.transparent),
+      child: Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       extendBody: true,
-      body: Stack(
+      body: ScaffoldBackground(
+        child: Stack(
         children: [
-          IndexedStack(
-            index: currentIndex,
-            children: _pages,
+          Positioned.fill(
+            child: IndexedStack(
+              index: currentIndex,
+              sizing: StackFit.expand,
+              children: [
+                for (var i = 0; i < _pages.length; i++)
+                  IgnorePointer(
+                    ignoring: i != currentIndex,
+                    child: TickerMode(
+                      enabled: i == currentIndex,
+                      child: _pages[i],
+                    ),
+                  ),
+              ],
+            ),
           ),
           if (isMenuOpen)
-            GestureDetector(
-              onTap: () => setState(() => isMenuOpen = false),
-              child: Container(
-                color: Colors.black54,
-                width: double.infinity,
-                height: double.infinity,
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () => setState(() => isMenuOpen = false),
+                child: const ColoredBox(color: Colors.black54),
               ),
             ),
           if (isMenuOpen) ..._buildStackedFabMenu(context, menuBottom),
         ],
+      ),
       ),
       bottomNavigationBar: Theme(
         data: Theme.of(context).copyWith(
@@ -214,6 +238,7 @@ class _NavigationState extends State<Navigation> {
         ),
         child: _buildBottomBar(context, scheme, isDark),
       ),
+    ),
     );
   }
 
@@ -241,13 +266,24 @@ class _NavigationState extends State<Navigation> {
 
   List<Widget> _buildStackedFabMenu(BuildContext context, double menuBase) {
     final items = [
-      (icon: Icons.category, label: 'Categories', page: CategoriesPage()),
       (
-        icon: Icons.attach_money,
-        label: 'Transaction',
-        page: const TransactionPage()
+        icon: CupertinoIcons.square_grid_2x2,
+        label: 'Categories',
+        onTap: () => showCategoriesSheet(context),
       ),
-      (icon: Icons.chat, label: 'Chatbot', page: const ChatbotPage()),
+      (
+        icon: CupertinoIcons.money_dollar_circle,
+        label: 'Transaction',
+        onTap: () => showAddTransactionSheet(context),
+      ),
+      // (
+      //   icon: Icons.chat,
+      //   label: 'Chatbot',
+      //   onTap: () => Navigator.push(
+      //     context,
+      //     MaterialPageRoute(builder: (_) => const ChatbotPage()),
+      //   ),
+      // ),
     ];
 
     final rightInset = _fabRightInset(context);
@@ -261,7 +297,7 @@ class _NavigationState extends State<Navigation> {
             index: i,
             icon: items[i].icon,
             label: items[i].label,
-            page: items[i].page,
+            onTap: items[i].onTap,
           ),
         ),
     ];
@@ -271,7 +307,7 @@ class _NavigationState extends State<Navigation> {
     required int index,
     required IconData icon,
     required String label,
-    required Widget page,
+    required VoidCallback onTap,
   }) {
     return TweenAnimationBuilder<double>(
       duration: Duration(milliseconds: 220 + index * 60),
@@ -311,10 +347,7 @@ class _NavigationState extends State<Navigation> {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => page),
-                );
+                onTap();
                 setState(() => isMenuOpen = false);
               },
               child: SizedBox(

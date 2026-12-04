@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:intl/intl.dart' as intl;
@@ -22,32 +23,34 @@ class _CalendarPageState extends State<CalendarPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final onSurface = theme.colorScheme.onSurface;
+
     return Scaffold(
+      backgroundColor: theme.colorScheme.surface,
       body: SingleChildScrollView(
         child: Column(
           children: [
             Container(
               height: MediaQuery.of(context).size.height,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(60),
-                  topRight: Radius.circular(60),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(24),
+                  topRight: Radius.circular(24),
                 ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _Header(context),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16.0),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: Text(
                       'Edit budget cycle',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontFamily: 'inter',
+                      style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: Colors.black,
+                        color: onSurface,
                       ),
                     ),
                   ),
@@ -113,12 +116,12 @@ class _CalendarPageState extends State<CalendarPage> {
                               calendarStyle: CalendarStyle(
                                 rangeHighlightColor:
                                     Colors.lightGreen.withOpacity(0.5),
-                                defaultTextStyle: const TextStyle(
-                                    color: Colors.black, fontSize: 18),
-                                weekendTextStyle: const TextStyle(
-                                    color: Colors.black, fontSize: 18),
-                                todayTextStyle: const TextStyle(
-                                    color: Colors.black, fontSize: 18),
+                                defaultTextStyle: TextStyle(
+                                    color: onSurface, fontSize: 16),
+                                weekendTextStyle: TextStyle(
+                                    color: onSurface, fontSize: 16),
+                                todayTextStyle: TextStyle(
+                                    color: onSurface, fontSize: 16),
                                 selectedTextStyle: const TextStyle(
                                     color: Colors.white, fontSize: 18),
                                 selectedDecoration: const BoxDecoration(
@@ -140,20 +143,20 @@ class _CalendarPageState extends State<CalendarPage> {
                                 withinRangeTextStyle: const TextStyle(
                                     color: Colors.redAccent, fontSize: 18),
                               ),
-                              headerStyle: const HeaderStyle(
+                              headerStyle: HeaderStyle(
                                 formatButtonVisible: false,
                                 titleCentered: true,
                                 titleTextStyle: TextStyle(
-                                  color: Colors.black,
+                                  color: onSurface,
                                   fontSize: 16.0,
                                 ),
                                 leftChevronIcon: Icon(
-                                  Icons.chevron_left,
-                                  color: Colors.black,
+                                  CupertinoIcons.chevron_left,
+                                  color: onSurface,
                                 ),
                                 rightChevronIcon: Icon(
-                                  Icons.chevron_right,
-                                  color: Colors.black,
+                                  CupertinoIcons.chevron_right,
+                                  color: onSurface,
                                 ),
                               ),
                             ),
@@ -277,7 +280,7 @@ Widget _Header(BuildContext context) {
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         IconButton(
-          icon: const Icon(Icons.close, color: Colors.black),
+          icon: const Icon(CupertinoIcons.xmark, color: Colors.black),
           onPressed: () {
             Navigator.pop(context);
           },
