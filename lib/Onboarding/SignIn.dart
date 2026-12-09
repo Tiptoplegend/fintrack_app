@@ -2,7 +2,6 @@ import 'package:fintrack_app/Forgetpassword.dart';
 import 'package:fintrack_app/Navigation.dart';
 import 'package:fintrack_app/Onboarding/SignUp.dart';
 import 'package:fintrack_app/Onboarding/auth_ui.dart';
-import 'package:fintrack_app/auth.dart';
 import 'package:fintrack_app/debug_log.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
@@ -63,36 +62,6 @@ class _SigninState extends State<Signin> {
         SnackBar(
           backgroundColor: Colors.red.shade700,
           content: Text(errorMessage, style: const TextStyle(fontSize: 16)),
-        ),
-      );
-    }
-  }
-
-  Future<void> googleSignIn() async {
-    if (!mounted) return;
-    _startLoading();
-
-    try {
-      await AuthMethods().signInwithGoogle(context);
-
-      if (!mounted) return;
-      _stopLoading();
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => Navigation()),
-      );
-    } catch (e, st) {
-      if (!mounted) return;
-      _stopLoading();
-      appLog('Google sign-in UI error', error: e, stackTrace: st);
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: Colors.red.shade700,
-          content: const Text(
-            'Google sign-in failed. Please try again.',
-            style: TextStyle(fontSize: 16),
-          ),
         ),
       );
     }
@@ -182,25 +151,17 @@ class _SigninState extends State<Signin> {
                   Row(
                     children: [
                       Expanded(
-                        child: AuthGoogleButton(
+                        child: const AuthGoogleButton(
                           compact: true,
-                          onPressed: _isLoading ? null : googleSignIn,
+                          comingSoon: true,
+                          onPressed: null,
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: AuthAppleButton(
-                          onPressed: _isLoading
-                              ? null
-                              : () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Apple sign-in is coming soon.',
-                                      ),
-                                    ),
-                                  );
-                                },
+                        child: const AuthAppleButton(
+                          comingSoon: true,
+                          onPressed: null,
                         ),
                       ),
                     ],

@@ -342,33 +342,80 @@ class AuthOrDivider extends StatelessWidget {
   }
 }
 
+/// Shown when Google / Apple sign-in is not enabled yet.
+void showAuthSocialComingSoon(BuildContext context, String provider) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text('$provider sign-in is coming soon.'),
+      behavior: SnackBarBehavior.floating,
+    ),
+  );
+}
+
+class _AuthSoonBadge extends StatelessWidget {
+  const _AuthSoonBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: AuthColors.fieldFill,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: const Text(
+        'Soon',
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: AuthColors.subtitle,
+          letterSpacing: 0.2,
+        ),
+      ),
+    );
+  }
+}
+
 class AuthGoogleButton extends StatelessWidget {
   const AuthGoogleButton({
     super.key,
     required this.onPressed,
     this.compact = false,
+    this.comingSoon = false,
   });
 
   final VoidCallback? onPressed;
   final bool compact;
+  final bool comingSoon;
 
   @override
   Widget build(BuildContext context) {
+    final label = compact ? 'Google' : 'Continue with Google';
+    final labelColor =
+        comingSoon ? AuthColors.subtitle : Colors.grey.shade900;
+
     final child = Row(
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
       children: [
-        Image.asset('assets/google_icon0.png', width: 22, height: 22),
+        Opacity(
+          opacity: comingSoon ? 0.55 : 1,
+          child: Image.asset('assets/google_icon0.png', width: 22, height: 22),
+        ),
         const SizedBox(width: 10),
         Text(
-          compact ? 'Google' : 'Continue with Google',
+          label,
           style: TextStyle(
             fontFamily: 'Inter',
             fontSize: compact ? 14 : 16,
             fontWeight: FontWeight.w500,
-            color: Colors.grey.shade900,
+            color: labelColor,
           ),
         ),
+        if (comingSoon) const _AuthSoonBadge(),
       ],
     );
 
@@ -376,10 +423,14 @@ class AuthGoogleButton extends StatelessWidget {
       width: compact ? null : double.infinity,
       height: 52,
       child: OutlinedButton(
-        onPressed: onPressed,
+        onPressed: comingSoon
+            ? () => showAuthSocialComingSoon(context, 'Google')
+            : onPressed,
         style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.white,
-          side: BorderSide(color: Colors.grey.shade400),
+          backgroundColor: comingSoon ? AuthColors.fieldFill : Colors.white,
+          side: BorderSide(
+            color: comingSoon ? Colors.grey.shade300 : Colors.grey.shade400,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
           ),
@@ -391,33 +442,50 @@ class AuthGoogleButton extends StatelessWidget {
 }
 
 class AuthAppleButton extends StatelessWidget {
-  const AuthAppleButton({super.key, required this.onPressed});
+  const AuthAppleButton({
+    super.key,
+    required this.onPressed,
+    this.comingSoon = false,
+  });
 
   final VoidCallback? onPressed;
+  final bool comingSoon;
 
   @override
   Widget build(BuildContext context) {
+    final fg = comingSoon ? AuthColors.subtitle : Colors.black;
+
     return SizedBox(
       height: 52,
-      child: OutlinedButton.icon(
-        onPressed: onPressed,
-        // Brand mark — no Cupertino glyph; keep Material apple icon.
-        icon: const Icon(Icons.apple, size: 22, color: Colors.black),
-        label: const Text(
-          'Apple',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Colors.black,
-          ),
-        ),
+      child: OutlinedButton(
+        onPressed: comingSoon
+            ? () => showAuthSocialComingSoon(context, 'Apple')
+            : onPressed,
         style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.white,
-          side: BorderSide(color: Colors.grey.shade400),
+          backgroundColor: comingSoon ? AuthColors.fieldFill : Colors.white,
+          side: BorderSide(
+            color: comingSoon ? Colors.grey.shade300 : Colors.grey.shade400,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
           ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.apple, size: 22, color: fg),
+            const SizedBox(width: 8),
+            Text(
+              'Apple',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: fg,
+              ),
+            ),
+            if (comingSoon) const _AuthSoonBadge(),
+          ],
         ),
       ),
     );
