@@ -52,7 +52,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyBbKyMeb4_ckq6lM5ju1DhHBzDTEKORWGg',
-    appId: '1:296412863207:android:cf837e11a098a4c834a042',
+    appId: '1:296412863207:android:add70b8cfb6973bc34a042',
     messagingSenderId: '296412863207',
     projectId: 'fintrack-c708a',
     storageBucket: 'fintrack-c708a.firebasestorage.app',
@@ -60,20 +60,20 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCULOCtZ2N8IvOPX2M1mCQ_UCb2c5sdmuo',
-    appId: '1:296412863207:ios:1746c1b69ec445cf34a042',
+    appId: '1:296412863207:ios:149f3867223fe00f34a042',
     messagingSenderId: '296412863207',
     projectId: 'fintrack-c708a',
     storageBucket: 'fintrack-c708a.firebasestorage.app',
-    iosBundleId: 'com.example.fintrackApp',
+    iosBundleId: 'com.fundelyn.app',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyCULOCtZ2N8IvOPX2M1mCQ_UCb2c5sdmuo',
-    appId: '1:296412863207:ios:1746c1b69ec445cf34a042',
+    appId: '1:296412863207:ios:149f3867223fe00f34a042',
     messagingSenderId: '296412863207',
     projectId: 'fintrack-c708a',
     storageBucket: 'fintrack-c708a.firebasestorage.app',
-    iosBundleId: 'com.example.fintrackApp',
+    iosBundleId: 'com.fundelyn.app',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(

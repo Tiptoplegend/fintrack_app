@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <defs>
+    <linearGradient id="bottomGrad" x1="60" y1="125" x2="185" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4FAF6C"/>
+      <stop offset="1" stop-color="#8FD99A"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#bottomGrad)" d="M 74 138
+    C 72 118, 78 102, 96 98
+    C 118 93, 148 96, 176 108
+    C 182 112, 178 122, 165 126
+    C 140 132, 108 130, 88 128
+    C 80 127, 76 132, 74 138 Z"/>
+</svg>

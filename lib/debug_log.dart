@@ -7,11 +7,11 @@ void appLog(
   StackTrace? stackTrace,
 }) {
   if (kReleaseMode) return;
-  debugPrint('[FinTrack] $message');
+  debugPrint('[Fundelyn] $message');
   if (error != null) {
-    debugPrint('[FinTrack] error: $error');
+    debugPrint('[Fundelyn] error: $error');
   }
   if (stackTrace != null) {
-    debugPrint('[FinTrack] $stackTrace');
+    debugPrint('[Fundelyn] $stackTrace');
   }
 }

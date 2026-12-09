@@ -1,4 +1,5 @@
 import 'package:fintrack_app/providers/app_lock_controller.dart';
+import 'package:fintrack_app/widgets/fundelyn_brand.dart';
 import 'package:fintrack_app/services/app_lock_service.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -95,7 +96,12 @@ class _AppLockScreenState extends State<AppLockScreen> {
           child: Column(
             children: [
               const Spacer(flex: 1),
-              Image.asset('assets/logo.png', width: 72, height: 72),
+              FundelynMark(
+                size: 72,
+                variant: theme.brightness == Brightness.dark
+                    ? FundelynMarkVariant.onDarkBackground
+                    : FundelynMarkVariant.onLightBackground,
+              ),
               const SizedBox(height: 20),
               Text(
                 'Welcome back',

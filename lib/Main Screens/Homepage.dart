@@ -128,20 +128,10 @@ class _HomeScrollBodyState extends State<_HomeScrollBody> {
                 ],
               ),
             ),
-            SliverToBoxAdapter(
+            const SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Tip of the day',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 12),
-                    const _TipsCard(),
-                  ],
-                ),
+                padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: _TipsCard(),
               ),
             ),
             SliverToBoxAdapter(
@@ -510,10 +500,15 @@ class _BudgetUsage extends StatelessWidget {
   }
 }
 
-class _TipsCard extends StatelessWidget {
+class _TipsCard extends StatefulWidget {
   const _TipsCard();
 
-  static final _financialTips = [
+  @override
+  State<_TipsCard> createState() => _TipsCardState();
+}
+
+class _TipsCardState extends State<_TipsCard> {
+  static const _financialTips = [
     'Track your spending to know where your money goes.',
     'Save at least 10% of your income each month.',
     'Use the 50/30/20 rule: 50% needs, 30% wants, 20% savings.',
@@ -522,50 +517,122 @@ class _TipsCard extends StatelessWidget {
     'Keep an emergency fund for 3–6 months of expenses.',
   ];
 
+  late final String _tip;
+
+  @override
+  void initState() {
+    super.initState();
+    final dayIndex = DateTime.now().difference(DateTime(2024)).inDays;
+    _tip = _financialTips[dayIndex.abs() % _financialTips.length];
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final tip = (_financialTips..shuffle(Random())).first;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final now = DateTime.now();
+    final dateLabel = DateFormat('EEE · d MMM').format(now);
 
-    return Container(
-      padding: const EdgeInsets.all(14),
+    final surfaceTop =
+        isDark ? const Color(0xFF1C2420) : const Color(0xFFF7FBF8);
+    final surfaceBottom =
+        isDark ? const Color(0xFF141917) : Colors.white;
+
+    final outline = _HomepageState._brandGreen
+        .withValues(alpha: isDark ? 0.38 : 0.26);
+
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E3D32) : const Color(0xFFC8E6C9),
-        borderRadius: BorderRadius.circular(16),
-        border: isDark
-            ? Border.all(
-                color:
-                    const Color(0xFF43A047).withValues(alpha: 0.35),
-              )
-            : null,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Image.asset(
-            'assets/images/icons8-lightbulb-80.png',
-            width: 44,
-            height: 44,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tip,
-                  style: TextStyle(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.9)
-                        : const Color(0xFF2E7D32),
-                    fontSize: 14,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: outline, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: _HomepageState._brandDark.withValues(alpha: isDark ? 0.28 : 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(17),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [surfaceTop, surfaceBottom],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              right: -24,
+              top: -28,
+              child: Icon(
+                CupertinoIcons.quote_bubble_fill,
+                size: 96,
+                color: _HomepageState._brandGreen
+                    .withValues(alpha: isDark ? 0.12 : 0.1),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _HomepageState._brandGreen
+                              .withValues(alpha: isDark ? 0.2 : 0.14),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          'Today\'s insight',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? const Color(0xFF9BE8A8)
+                                : _HomepageState._brandDark,
+                            letterSpacing: 0.15,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        dateLabel,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurface
+                              .withValues(alpha: isDark ? 0.45 : 0.5),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    _tip,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      height: 1.45,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: theme.colorScheme.onSurface
+                          .withValues(alpha: isDark ? 0.92 : 0.88),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

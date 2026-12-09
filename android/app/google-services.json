@@ -7,12 +7,25 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:296412863207:android:cf837e11a098a4c834a042",
+        "mobilesdk_app_id": "1:296412863207:android:add70b8cfb6973bc34a042",
         "android_client_info": {
-          "package_name": "com.example.fintrack_app"
+          "package_name": "com.fundelyn.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "296412863207-k7n3pjb957dd36pse27gisi7s9fut9ap.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.fundelyn.app",
+            "certificate_hash": "0d0b0e331871a1705d767d73acf62022fa245a4b"
+          }
+        },
+        {
+          "client_id": "296412863207-ldv6tqaqia4ec5vf3dhh98viiapavbed.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBbKyMeb4_ckq6lM5ju1DhHBzDTEKORWGg"
@@ -20,7 +33,55 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "296412863207-ldv6tqaqia4ec5vf3dhh98viiapavbed.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "296412863207-4t4ff2fes6p3l86gg8hvv3kvh1vh5177.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.soundwave.soundwaveStore"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:296412863207:android:b2331de440d8a89b34a042",
+        "android_client_info": {
+          "package_name": "com.soundwave.soundwave_store"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "296412863207-ldv6tqaqia4ec5vf3dhh98viiapavbed.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBbKyMeb4_ckq6lM5ju1DhHBzDTEKORWGg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "296412863207-ldv6tqaqia4ec5vf3dhh98viiapavbed.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "296412863207-4t4ff2fes6p3l86gg8hvv3kvh1vh5177.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.soundwave.soundwaveStore"
+              }
+            }
+          ]
         }
       }
     }

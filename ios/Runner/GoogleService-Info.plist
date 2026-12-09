@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>296412863207-sdi6tkb697mn2fiib7h1k3igrmssbmdg.apps.googleusercontent.com</string>
+	<string>296412863207-o3djr0a8qc6g6kergn87948vb8maff3s.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.296412863207-sdi6tkb697mn2fiib7h1k3igrmssbmdg</string>
+	<string>com.googleusercontent.apps.296412863207-o3djr0a8qc6g6kergn87948vb8maff3s</string>
 	<key>ANDROID_CLIENT_ID</key>
 	<string>296412863207-955ddept32a9ovlhu598b53rijl9475j.apps.googleusercontent.com</string>
 	<key>API_KEY</key>
@@ -15,7 +15,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.example.fintrackApp</string>
+	<string>com.fundelyn.app</string>
 	<key>PROJECT_ID</key>
 	<string>fintrack-c708a</string>
 	<key>STORAGE_BUCKET</key>
@@ -31,6 +31,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:296412863207:ios:1746c1b69ec445cf34a042</string>
+	<string>1:296412863207:ios:149f3867223fe00f34a042</string>
 </dict>
 </plist>

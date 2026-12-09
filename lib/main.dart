@@ -65,7 +65,7 @@ class FinTrackApp extends StatelessWidget {
           return AppLockLifecycleWatcher(
             controller: lockController,
             child: MaterialApp(
-              title: 'Fintrack App',
+              title: 'Fundelyn',
               theme: AppThemes.lightTheme,
               darkTheme: AppThemes.darkTheme,
               themeMode: themeProvider.themeMode,

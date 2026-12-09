@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <defs>
+    <linearGradient id="topGrad" x1="55" y1="55" x2="192" y2="78" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3D9B5C"/>
+      <stop offset="0.55" stop-color="#6BCB7E"/>
+      <stop offset="1" stop-color="#9BE8A8"/>
+    </linearGradient>
+    <linearGradient id="swooshGrad" x1="70" y1="108" x2="185" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7FD492"/>
+      <stop offset="1" stop-color="#C5F5CE"/>
+    </linearGradient>
+    <linearGradient id="bottomGrad" x1="60" y1="125" x2="185" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4FAF6C"/>
+      <stop offset="1" stop-color="#8FD99A"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#bottomGrad)" d="M 74 138 C 72 118, 78 102, 96 98 C 118 93, 148 96, 176 108 C 182 112, 178 122, 165 126 C 140 132, 108 130, 88 128 C 80 127, 76 132, 74 138 Z"/>
+  <path fill="url(#topGrad)" d="M 66 82 C 64 52, 82 38, 112 40 C 150 42, 182 54, 192 72 C 194 78, 186 84, 168 82 C 138 78, 108 72, 82 74 C 72 75, 67 78, 66 82 Z"/>
+  <path fill="url(#swooshGrad)" d="M 78 112 C 108 104, 142 104, 180 112 C 168 118, 128 118, 92 116 C 84 115, 80 114, 78 112 Z"/>
+</svg>

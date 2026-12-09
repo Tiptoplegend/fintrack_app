@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <defs>
+    <linearGradient id="swooshGrad" x1="70" y1="108" x2="185" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7FD492"/>
+      <stop offset="1" stop-color="#C5F5CE"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#swooshGrad)" d="M 78 112
+    C 108 104, 142 104, 180 112
+    C 168 118, 128 118, 92 116
+    C 84 115, 80 114, 78 112 Z"/>
+</svg>

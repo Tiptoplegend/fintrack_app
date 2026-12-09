@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <defs>
+    <linearGradient id="topGrad" x1="55" y1="55" x2="192" y2="78" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3D9B5C"/>
+      <stop offset="0.55" stop-color="#6BCB7E"/>
+      <stop offset="1" stop-color="#9BE8A8"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#topGrad)" d="M 66 82
+    C 64 52, 82 38, 112 40
+    C 150 42, 182 54, 192 72
+    C 194 78, 186 84, 168 82
+    C 138 78, 108 72, 82 74
+    C 72 75, 67 78, 66 82 Z"/>
+</svg>

@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Fintrack App</string>
+	<string>Fundelyn</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>fintrack_app</string>
+	<string>Fundelyn</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -56,14 +56,14 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.296412863207-sdi6tkb697mn2fiib7h1k3igrmssbmdg</string>
+				<string>com.googleusercontent.apps.296412863207-o3djr0a8qc6g6kergn87948vb8maff3s</string>
 			</array>
 		</dict>
 	</array>
 	<key>GIDClientID</key>
-	<string>296412863207-sdi6tkb697mn2fiib7h1k3igrmssbmdg.apps.googleusercontent.com</string>
+	<string>296412863207-o3djr0a8qc6g6kergn87948vb8maff3s.apps.googleusercontent.com</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>FinTrack uses Face ID to unlock the app without signing you out.</string>
+	<string>Fundelyn uses Face ID to unlock the app without signing you out.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -73,10 +73,12 @@
 			<key>UIWindowSceneSessionRoleApplication</key>
 			<array>
 				<dict>
+					<key>UISceneClassName</key>
+					<string>UIWindowScene</string>
 					<key>UISceneConfigurationName</key>
-					<string>Default Configuration</string>
+					<string>flutter</string>
 					<key>UISceneDelegateClassName</key>
-					<string>UIResponder</string>
+					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
 					<key>UISceneStoryboardFile</key>
 					<string>Main</string>
 				</dict>

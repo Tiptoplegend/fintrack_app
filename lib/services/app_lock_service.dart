@@ -93,7 +93,7 @@ class AppLockService {
   Future<bool> deviceSupportsBiometrics() async => false;
 
   Future<bool> authenticateWithBiometrics({
-    String reason = 'Unlock FinTrack',
+    String reason = 'Unlock Fundelyn',
   }) async =>
       false;
 }

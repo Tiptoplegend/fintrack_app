@@ -1,11 +1,11 @@
 {
-    "name": "fintrack_app",
-    "short_name": "fintrack_app",
+    "name": "Fundelyn",
+    "short_name": "Fundelyn",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#00523C",
+    "theme_color": "#005341",
+    "description": "Fundelyn — manage your money in one place.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

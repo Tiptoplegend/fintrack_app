@@ -36,7 +36,7 @@ class ThemeSettingsScreen extends StatelessWidget {
 
     return SettingsSubpageScaffold(
       title: 'Appearance',
-      subtitle: 'Choose how FinTrack looks on this device.',
+      subtitle: 'Choose how Fundelyn looks on this device.',
       child: SettingsGroupedCard(
         children: [
           _ThemeOptionTile(
@@ -533,7 +533,7 @@ class _UserProfileCard extends StatelessWidget {
     final user = FirebaseAuth.instance.currentUser!;
     final username = user.displayName?.trim();
     final displayName =
-        (username != null && username.isNotEmpty) ? username : 'FinTrack user';
+        (username != null && username.isNotEmpty) ? username : 'Fundelyn user';
     final email = user.email;
 
     return Container(

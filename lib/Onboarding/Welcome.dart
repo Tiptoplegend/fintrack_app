@@ -2,6 +2,7 @@
 
 import 'package:fintrack_app/Onboarding/SignIn.dart';
 import 'package:fintrack_app/Onboarding/SignUp.dart';
+import 'package:fintrack_app/widgets/fundelyn_brand.dart';
 import 'package:flutter/material.dart';
 
 class Welcomepage extends StatefulWidget {
@@ -20,9 +21,12 @@ class _WelcomepageState extends State<Welcomepage> {
         children: [
           // Logo
           Positioned(
-            top: 2,
-            left: MediaQuery.of(context).size.width / 2 - 95,
-            child: _Logo(),
+            top: 24,
+            left: 0,
+            right: 0,
+            child: const Center(
+              child: FundelynLockup(height: 52, onDarkBackground: true),
+            ),
           ),
 
           // Illustration
@@ -50,14 +54,6 @@ class _WelcomepageState extends State<Welcomepage> {
       ),
     );
   }
-}
-
-Widget _Logo() {
-  return Image.asset(
-    'assets/logo.png',
-    width: 190,
-    height: 190,
-  );
 }
 
 Widget _Illustration() {

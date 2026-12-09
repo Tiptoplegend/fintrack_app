@@ -114,7 +114,7 @@ class _SigninState extends State<Signin> {
                   const SizedBox(height: 20),
                   const AuthPageHeader(
                     title: 'Welcome Back',
-                    subtitle: 'Sign in to continue to FinTrack.',
+                    subtitle: 'Sign in to continue to Fundelyn.',
                   ),
                   const SizedBox(height: 32),
                   AuthTextField(
