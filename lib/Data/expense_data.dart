@@ -6,6 +6,60 @@ import 'package:flutter/material.dart';
 class ExpenseData extends ChangeNotifier {
   // list expense
   List<ExpenseItem> overallExpenseList = [];
+
+  /// Analytics weekly strip: filters the transaction list below the chart.
+  DateTime? analyticsWeekStart;
+  DateTime? analyticsSelectedDay;
+  bool analyticsFilterByWeek = true;
+
+  void setAnalyticsWeekStart(DateTime weekStart) {
+    final normalized = DateTime(weekStart.year, weekStart.month, weekStart.day);
+    if (analyticsWeekStart == normalized && analyticsSelectedDay == null) {
+      return;
+    }
+    analyticsWeekStart = normalized;
+    analyticsSelectedDay = null;
+    notifyListeners();
+  }
+
+  void setAnalyticsSelectedDay(DateTime? day) {
+    final normalized = day == null
+        ? null
+        : DateTime(day.year, day.month, day.day);
+    if (analyticsSelectedDay == normalized) return;
+    analyticsSelectedDay = normalized;
+    notifyListeners();
+  }
+
+  static bool isInWeek(DateTime date, DateTime weekStart) {
+    final start =
+        DateTime(weekStart.year, weekStart.month, weekStart.day);
+    final end = start.add(const Duration(days: 7));
+    final d = DateTime(date.year, date.month, date.day);
+    return !d.isBefore(start) && d.isBefore(end);
+  }
+
+  void setAnalyticsPeriodFilterActive(bool weeklyMode) {
+    if (analyticsFilterByWeek == weeklyMode) return;
+    analyticsFilterByWeek = weeklyMode;
+    notifyListeners();
+  }
+
+  bool transactionDocMatchesAnalyticsFilter(Timestamp? dateField) {
+    if (!analyticsFilterByWeek ||
+        dateField == null ||
+        analyticsWeekStart == null) {
+      return true;
+    }
+    final date = dateField.toDate();
+    final selected = analyticsSelectedDay;
+    if (selected != null) {
+      return date.year == selected.year &&
+          date.month == selected.month &&
+          date.day == selected.day;
+    }
+    return isInWeek(date, analyticsWeekStart!);
+  }
 // get expense
   List<ExpenseItem> getExpenseList() {
     return overallExpenseList;

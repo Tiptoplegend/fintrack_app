@@ -1,3 +1,4 @@
+import 'package:fintrack_app/providers/theme.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -27,10 +28,14 @@ class AuthScreenShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AuthColors.bodyBackground,
-      body: SafeArea(
-        child: child,
+    // Auth screens are always light UI; avoids white typed text on device dark mode.
+    return Theme(
+      data: AppThemes.lightTheme,
+      child: Scaffold(
+        backgroundColor: AuthColors.bodyBackground,
+        body: SafeArea(
+          child: child,
+        ),
       ),
     );
   }
@@ -83,7 +88,6 @@ class AuthPageHeader extends StatelessWidget {
         Text(
           title,
           style: const TextStyle(
-            fontFamily: 'Inter',
             fontSize: 28,
             fontWeight: FontWeight.w700,
             color: AuthColors.title,
@@ -95,7 +99,6 @@ class AuthPageHeader extends StatelessWidget {
         Text(
           subtitle,
           style: const TextStyle(
-            fontFamily: 'Inter',
             fontSize: 16,
             color: AuthColors.subtitle,
             height: 1.35,
@@ -142,7 +145,6 @@ class AuthTextField extends StatelessWidget {
       fillColor: AuthColors.fieldFill,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
       hintStyle: TextStyle(
-        fontFamily: 'Inter',
         fontSize: 15,
         color: Colors.grey.shade500,
       ),
@@ -168,7 +170,6 @@ class AuthTextField extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-            fontFamily: 'Inter',
             fontSize: 15,
             fontWeight: FontWeight.w600,
             color: AuthColors.title,
@@ -185,7 +186,12 @@ class AuthTextField extends StatelessWidget {
             keyboardType: keyboardType,
             obscureText: obscureText,
             textInputAction: textInputAction,
-            style: const TextStyle(fontFamily: 'Inter', fontSize: 16),
+            cursorColor: AuthColors.primaryDark,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w400,
+              color: AuthColors.title,
+            ),
             decoration: InputDecoration(
               hintText: hint,
               prefixIcon: prefixIcon == null
@@ -229,7 +235,6 @@ class AuthPrimaryButton extends StatelessWidget {
         child: Text(
           label,
           style: const TextStyle(
-            fontFamily: 'Inter',
             fontSize: 18,
             fontWeight: FontWeight.w600,
             color: Colors.white,
@@ -266,7 +271,6 @@ class AuthTextLink extends StatelessWidget {
         child: Text(
           text,
           style: const TextStyle(
-            fontFamily: 'Inter',
             fontSize: 14,
             color: AuthColors.link,
             fontWeight: FontWeight.w500,
@@ -296,7 +300,6 @@ class AuthFooterPrompt extends StatelessWidget {
         text: TextSpan(
           text: leading,
           style: const TextStyle(
-            fontFamily: 'Inter',
             fontSize: 15,
             color: AuthColors.subtitle,
           ),
@@ -330,7 +333,6 @@ class AuthOrDivider extends StatelessWidget {
           child: Text(
             'Or',
             style: TextStyle(
-              fontFamily: 'Inter',
               fontSize: 14,
               color: AuthColors.subtitle,
             ),
@@ -352,33 +354,6 @@ void showAuthSocialComingSoon(BuildContext context, String provider) {
   );
 }
 
-class _AuthSoonBadge extends StatelessWidget {
-  const _AuthSoonBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(left: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: AuthColors.fieldFill,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: Colors.grey.shade300),
-      ),
-      child: const Text(
-        'Soon',
-        style: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-          color: AuthColors.subtitle,
-          letterSpacing: 0.2,
-        ),
-      ),
-    );
-  }
-}
-
 class AuthGoogleButton extends StatelessWidget {
   const AuthGoogleButton({
     super.key,
@@ -394,28 +369,24 @@ class AuthGoogleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = compact ? 'Google' : 'Continue with Google';
-    final labelColor =
-        comingSoon ? AuthColors.subtitle : Colors.grey.shade900;
 
     final child = Row(
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
       children: [
-        Opacity(
-          opacity: comingSoon ? 0.55 : 1,
-          child: Image.asset('assets/google_icon0.png', width: 22, height: 22),
-        ),
+        Image.asset('assets/google_icon0.png', width: 22, height: 22),
         const SizedBox(width: 10),
-        Text(
-          label,
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: compact ? 14 : 16,
-            fontWeight: FontWeight.w500,
-            color: labelColor,
+        Flexible(
+          child: Text(
+            label,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: compact ? 14 : 16,
+              fontWeight: FontWeight.w500,
+              color: Colors.grey.shade900,
+            ),
           ),
         ),
-        if (comingSoon) const _AuthSoonBadge(),
       ],
     );
 
@@ -427,10 +398,8 @@ class AuthGoogleButton extends StatelessWidget {
             ? () => showAuthSocialComingSoon(context, 'Google')
             : onPressed,
         style: OutlinedButton.styleFrom(
-          backgroundColor: comingSoon ? AuthColors.fieldFill : Colors.white,
-          side: BorderSide(
-            color: comingSoon ? Colors.grey.shade300 : Colors.grey.shade400,
-          ),
+          backgroundColor: Colors.white,
+          side: BorderSide(color: Colors.grey.shade400),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
           ),
@@ -453,39 +422,27 @@ class AuthAppleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = comingSoon ? AuthColors.subtitle : Colors.black;
-
     return SizedBox(
       height: 52,
-      child: OutlinedButton(
+      child: OutlinedButton.icon(
         onPressed: comingSoon
             ? () => showAuthSocialComingSoon(context, 'Apple')
             : onPressed,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: comingSoon ? AuthColors.fieldFill : Colors.white,
-          side: BorderSide(
-            color: comingSoon ? Colors.grey.shade300 : Colors.grey.shade400,
+        icon: const Icon(Icons.apple, size: 22, color: Colors.black),
+        label: const Text(
+          'Apple',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Colors.black,
           ),
+        ),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.white,
+          side: BorderSide(color: Colors.grey.shade400),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
           ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.apple, size: 22, color: fg),
-            const SizedBox(width: 8),
-            Text(
-              'Apple',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: fg,
-              ),
-            ),
-            if (comingSoon) const _AuthSoonBadge(),
-          ],
         ),
       ),
     );

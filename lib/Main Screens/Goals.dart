@@ -5,8 +5,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:fintrack_app/components/create_goal_sheet.dart';
+import 'package:fintrack_app/components/goals_ui.dart';
 import 'package:fintrack_app/theme/app_scroll_behavior.dart';
-import 'package:percent_indicator/circular_percent_indicator.dart';
+import 'package:fintrack_app/theme/money_format.dart';
 
 class Goals extends StatefulWidget {
   final String? title;
@@ -23,291 +24,24 @@ class Goals extends StatefulWidget {
 }
 
 class _GoalsState extends State<Goals> {
-  Stream? Goalstream;
-  void getontheload() {
-    Goalstream = GoalsService().getGoalsDetails();
+  Stream<QuerySnapshot>? _goalStream;
+
+  void _reloadGoals() {
+    _goalStream = GoalsService().getGoalsDetails();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    getontheload();
-  }
-
-  Widget GoalsDetails() {
-    return StreamBuilder(
-        stream: Goalstream,
-        builder: (context, AsyncSnapshot snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (!snapshot.hasData || snapshot.data.docs.isEmpty) {
-            return Column(
-              children: [
-                const SizedBox(height: 120),
-                Center(
-                  child: Image.asset(
-                    'assets/images/Goals.png',
-                    width: 270,
-                    height: 270,
-                  ),
-                ),
-                const Text(
-                  'No Goals Have been Added',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                ),
-              ],
-            );
-          }
-
-          final docs = snapshot.data.docs;
-          final firstGoal = docs[0];
-          final remainingGoals = docs.length > 1 ? docs.sublist(1) : [];
-
-          return RefreshIndicator(
-            onRefresh: () async {
-              setState(() {
-                Goalstream = GoalsService().getGoalsDetails();
-              });
-            },
-            child: SingleChildScrollView(
-              physics: const FintrackRefreshScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Full-width first goal
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16.0, vertical: 8.0), // Adjusted padding
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Center(
-                        child: Slidable(
-                          key: ValueKey(firstGoal.id),
-                          endActionPane: ActionPane(
-                            motion: const StretchMotion(),
-                            extentRatio:
-                                0.3, // Limit action pane width to avoid layout shift
-                            children: [
-                              SlidableAction(
-                                onPressed: (context) async {
-                                  await GoalsService()
-                                      .deleteGoals(firstGoal.id);
-                                },
-                                backgroundColor: Colors.red,
-                                foregroundColor: Colors.white,
-                                icon: CupertinoIcons.delete,
-                                label: 'Delete',
-                              ),
-                            ],
-                          ),
-                          closeOnScroll: true, // Close swipe when scrolling
-                          child: Card(
-                            elevation: 4,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                            child: Container(
-                              width: double
-                                  .infinity, // Ensure card takes full width
-                              padding: const EdgeInsets.symmetric(
-                                  vertical: 16.0), // Balanced padding
-                              child: FutureBuilder<double>(
-                                future: GoalsService()
-                                    .getTotalSavedForGoal(firstGoal['title']),
-                                builder: (context, snapshot) {
-                                  double saved = snapshot.data ?? 0.0;
-                                  double targetAmount = double.tryParse(
-                                          firstGoal['amount'].toString()) ??
-                                      1.0;
-                                  double progress =
-                                      (saved / targetAmount).clamp(0.0, 1.0);
-
-                                  return Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.center,
-                                    children: [
-                                      CircularPercentIndicator(
-                                        radius: 80,
-                                        animationDuration: 1000,
-                                        lineWidth: 12,
-                                        percent: progress,
-                                        animation: true,
-                                        circularStrokeCap:
-                                            CircularStrokeCap.round,
-                                        backgroundColor: Colors.grey,
-                                        progressColor: Colors.green,
-                                        center: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            const SizedBox(height: 20),
-                                            Container(
-                                              decoration: BoxDecoration(
-                                                border: Border.all(
-                                                    color: Colors.grey,
-                                                    width: 1),
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                              child: Padding(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal: 8.0,
-                                                        vertical: 4.0),
-                                                child: Text(
-                                                  firstGoal['title'],
-                                                  style: const TextStyle(
-                                                      fontSize: 12),
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 8),
-                                            Text(
-                                              '₵${saved.toStringAsFixed(2)} / ₵${targetAmount.toStringAsFixed(2)}',
-                                              style: const TextStyle(
-                                                  fontSize: 15,
-                                                  fontWeight: FontWeight.bold),
-                                            ),
-                                            Text(
-                                              '${(progress * 100).toStringAsFixed(0)}% Saved',
-                                              style: TextStyle(
-                                                  fontSize: 12,
-                                                  color: Colors.grey),
-                                            ),
-                                          ],
-                                        ),
-                                        arcType: ArcType.HALF,
-                                        arcBackgroundColor:
-                                            Theme.of(context)
-                                                .colorScheme
-                                                .surfaceContainerHighest,
-                                      ),
-                                    ],
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // Wrap for remaining goals
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Wrap(
-                      spacing: 16,
-                      runSpacing: 16,
-                      children: remainingGoals.map<Widget>((doc) {
-                        DocumentSnapshot ds = doc;
-                        return SizedBox(
-                          width: MediaQuery.of(context).size.width / 2 - 24,
-                          child: Card(
-                            elevation: 4,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: FutureBuilder<double>(
-                                future: GoalsService()
-                                    .getTotalSavedForGoal(ds['title']),
-                                builder: (context, snapshot) {
-                                  final trackColor =
-                                      Theme.of(context).brightness ==
-                                              Brightness.dark
-                                          ? Colors.grey.shade800
-                                          : Colors.grey.shade300;
-                                  double saved = snapshot.data ?? 0.0;
-                                  double targetAmount = double.tryParse(
-                                          ds['amount'].toString()) ??
-                                      1.0;
-                                  double progress =
-                                      (saved / targetAmount).clamp(0.0, 1.0);
-
-                                  return Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Container(
-                                            decoration: BoxDecoration(
-                                              border: Border.all(
-                                                  color: Colors.grey, width: 1),
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                            child: Padding(
-                                              padding:
-                                                  const EdgeInsets.all(8.0),
-                                              child: Text(
-                                                ds['title'],
-                                                style: const TextStyle(
-                                                    fontSize: 13),
-                                              ),
-                                            ),
-                                          ),
-                                          const Spacer(),
-                                          IconButton(
-                                            onPressed: () async {
-                                              await GoalsService()
-                                                  .deleteGoals(ds.id);
-                                            },
-                                            icon: const Icon(CupertinoIcons.delete,
-                                                color: Colors.red),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        '₵${saved.toStringAsFixed(2)} / ₵${targetAmount.toStringAsFixed(2)}',
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.bold),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      SizedBox(
-                                        width: double.infinity,
-                                        child: LinearProgressIndicator(
-                                          minHeight: 14,
-                                          value: progress,
-                                          backgroundColor: trackColor,
-                                          color: Colors.green,
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                          '${(progress * 100).toStringAsFixed(0)}% Saved'),
-                                    ],
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                ],
-              ),
-            ),
-          );
-        },
-    );
+    _goalStream ??= GoalsService().getGoalsDetails();
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: theme.scaffoldBackgroundColor,
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(bottom: 96, right: 4),
@@ -317,19 +51,122 @@ class _GoalsState extends State<Goals> {
           backgroundColor: const Color(0xFF43A047),
           foregroundColor: Colors.white,
           icon: const Icon(CupertinoIcons.add),
-          label: const Text('Create goal'),
+          label: const Text('New goal'),
         ),
       ),
       body: SafeArea(
+        top: false,
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const FintrackPageHeader(
               title: 'Goals',
-              subtitle: 'Savings targets.',
+              subtitle: 'Save toward what matters.',
             ),
-            Expanded(child: GoalsDetails()),
+            Expanded(
+              child: StreamBuilder<QuerySnapshot>(
+                stream: _goalStream,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    );
+                  }
+
+                  if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                    return _GoalsEmptyState(
+                      onCreate: () => showCreateGoalSheet(context),
+                    );
+                  }
+
+                  final docs = snapshot.data!.docs;
+                  final firstDoc = docs.first;
+                  final firstData =
+                      firstDoc.data() as Map<String, dynamic>;
+                  final otherDocs = docs.length > 1 ? docs.sublist(1) : <QueryDocumentSnapshot>[];
+
+                  return RefreshIndicator(
+                    onRefresh: () async {
+                      setState(_reloadGoals);
+                    },
+                    child: ListView(
+                      physics: const FintrackRefreshScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+                      children: [
+                        Slidable(
+                          key: ValueKey(firstDoc.id),
+                          endActionPane: ActionPane(
+                            motion: const StretchMotion(),
+                            extentRatio: 0.3,
+                            children: [
+                              SlidableAction(
+                                onPressed: (_) async {
+                                  await GoalsService()
+                                      .deleteGoals(firstDoc.id);
+                                },
+                                backgroundColor: Colors.red,
+                                foregroundColor: Colors.white,
+                                icon: CupertinoIcons.delete,
+                                label: 'Delete',
+                              ),
+                            ],
+                          ),
+                          closeOnScroll: true,
+                          child: FutureBuilder<double>(
+                            future: GoalsService().getTotalSavedForGoal(
+                              firstData['title']?.toString() ?? '',
+                            ),
+                            builder: (context, savedSnap) {
+                              final saved = savedSnap.data ?? 0.0;
+                              final target = MoneyFormat.parseInput(
+                                firstData['amount']?.toString() ?? '0',
+                              ).clamp(0.01, double.infinity);
+                              final progress =
+                                  (saved / target).clamp(0.0, 1.0);
+
+                              return FeaturedGoalArcCard(
+                                title:
+                                    firstData['title']?.toString() ?? 'Goal',
+                                saved: saved,
+                                target: target,
+                                progress: progress,
+                              );
+                            },
+                          ),
+                        ),
+                        if (otherDocs.isNotEmpty) ...[
+                          const SizedBox(height: 20),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4, bottom: 12),
+                            child: Text(
+                              'Your goals',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          for (var i = 0; i < otherDocs.length; i++) ...[
+                            if (i > 0) const SizedBox(height: 12),
+                            _GoalListEntry(
+                              docId: otherDocs[i].id,
+                              title: (otherDocs[i].data()
+                                      as Map<String, dynamic>)['title']
+                                  ?.toString() ??
+                                  'Goal',
+                              targetRaw: (otherDocs[i].data()
+                                      as Map<String, dynamic>)['amount']
+                                  ?.toString() ??
+                                  '0',
+                            ),
+                          ],
+                        ],
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
           ],
         ),
       ),
@@ -337,3 +174,107 @@ class _GoalsState extends State<Goals> {
   }
 }
 
+class _GoalListEntry extends StatelessWidget {
+  const _GoalListEntry({
+    required this.docId,
+    required this.title,
+    required this.targetRaw,
+  });
+
+  final String docId;
+  final String title;
+  final String targetRaw;
+
+  @override
+  Widget build(BuildContext context) {
+    return Slidable(
+      key: ValueKey(docId),
+      endActionPane: ActionPane(
+        motion: const StretchMotion(),
+        extentRatio: 0.22,
+        children: [
+          SlidableAction(
+            onPressed: (_) async {
+              await GoalsService().deleteGoals(docId);
+            },
+            backgroundColor: const Color(0xFFC62828),
+            foregroundColor: Colors.white,
+            icon: CupertinoIcons.delete,
+            label: 'Delete',
+          ),
+        ],
+      ),
+      child: FutureBuilder<double>(
+        future: GoalsService().getTotalSavedForGoal(title),
+        builder: (context, snapshot) {
+          final saved = snapshot.data ?? 0.0;
+          final target =
+              MoneyFormat.parseInput(targetRaw).clamp(0.01, double.infinity);
+          final progress = (saved / target).clamp(0.0, 1.0);
+
+          return GoalSavingsTile(
+            title: title,
+            saved: saved,
+            target: target,
+            progress: progress,
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _GoalsEmptyState extends StatelessWidget {
+  const _GoalsEmptyState({required this.onCreate});
+
+  final VoidCallback onCreate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.55);
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Image.asset(
+              'assets/images/Goals.png',
+              width: 220,
+              fit: BoxFit.contain,
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'No goals yet',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Set a target for something you’re saving for — a trip, emergency fund, or big purchase.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: muted,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: onCreate,
+              icon: const Icon(CupertinoIcons.add, size: 20),
+              label: const Text('Create your first goal'),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF43A047),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

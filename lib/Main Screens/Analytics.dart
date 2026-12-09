@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:fintrack_app/components/transaction_detail_sheet.dart';
 import 'package:fintrack_app/theme/app_scroll_behavior.dart';
 
 class Analytics extends StatefulWidget {
@@ -51,6 +52,7 @@ class _AnalyticsState extends State<Analytics> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: ScaffoldBackground(
         child: SafeArea(
+        top: false,
         bottom: false,
         child: _TransactionList(
           context,
@@ -100,6 +102,11 @@ Widget _TransactionList(
           // Filter transactions based on search query
           List<DocumentSnapshot> filteredDocs = snapshot.hasData
               ? snapshot.data!.docs.where((doc) {
+                  if (!expenseData.transactionDocMatchesAnalyticsFilter(
+                    doc['date'] as Timestamp?,
+                  )) {
+                    return false;
+                  }
                   String category = doc['category'].toString().toLowerCase();
                   String date = DateFormat('MMM d yyyy     hh:mm a')
                       .format(doc['date'].toDate())
@@ -117,7 +124,7 @@ Widget _TransactionList(
                 child: FintrackPageHeader(
                   title: 'Analytics',
                   subtitle: 'Trends and transactions.',
-                  padding: EdgeInsets.fromLTRB(20, 8, 20, 20),
+                  padding: EdgeInsets.fromLTRB(20, 12, 20, 20),
                 ),
               ),
               SliverToBoxAdapter(
@@ -218,57 +225,28 @@ class _AnalyticsTransactionTile extends StatelessWidget {
             icon: CupertinoIcons.delete,
             backgroundColor: Colors.red,
           ),
-          SlidableAction(
-            onPressed: (context) {
-              showDialog<void>(
-                context: context,
-                builder: (context) {
-                  return AlertDialog(
-                    title: const Text(
-                      'Expense Info',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    content: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Category: ${ds['category']}'),
-                        Text('Amount: ${ds['amount']}'),
-                        Text(
-                          'Date: ${DateFormat('MMM d yyyy hh:mm a').format(ds['date'].toDate())}',
-                        ),
-                        Text('Notes: ${ds['notes'] ?? 'No notes'}'),
-                      ],
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: const Text('OK'),
-                      ),
-                    ],
-                  );
-                },
-              );
-            },
-            icon: CupertinoIcons.info,
-            backgroundColor: Colors.blue,
-          ),
         ],
       ),
-      child: Container(
+      child: Builder(
+        builder: (context) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          final border = isDark
+              ? Colors.white.withValues(alpha: 0.12)
+              : const Color(0xFFE5E7EB);
+          final tileFill =
+              isDark ? const Color(0xFF141917) : Theme.of(context).cardColor;
+
+          return Container(
         margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Colors.white.withValues(alpha: 0.12)
-                : const Color(0xFFE5E7EB),
+        child: Material(
+          color: tileFill,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: border),
           ),
-        ),
-        child: ListTile(
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+          onTap: () => showTransactionDetailSheet(context, ds),
           leading: const Icon(
             CupertinoIcons.money_dollar_circle,
             color: Color(0xFF43A047),
@@ -296,6 +274,9 @@ class _AnalyticsTransactionTile extends StatelessWidget {
             ),
           ),
         ),
+        ),
+          );
+        },
       ),
     );
   }

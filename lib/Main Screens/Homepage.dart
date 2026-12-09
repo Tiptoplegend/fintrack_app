@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:fintrack_app/components/transaction_detail_sheet.dart';
 import 'package:fintrack_app/theme/app_scroll_behavior.dart';
 
 class Homepage extends StatefulWidget {
@@ -119,7 +120,7 @@ class _HomeScrollBodyState extends State<_HomeScrollBody> {
                     user: widget.user,
                   ),
                   Transform.translate(
-                    offset: const Offset(0, -28),
+                    offset: const Offset(0, -36),
                     child: const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 20),
                       child: Cardsection(),
@@ -217,7 +218,7 @@ class _HomeHeader extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(8, top + 8, 8, 40),
+      padding: EdgeInsets.fromLTRB(8, top + 8, 8, 56),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [Color(0xFF005341), Color(0xFF43A047)],
@@ -225,8 +226,8 @@ class _HomeHeader extends StatelessWidget {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(40),
-          bottomRight: Radius.circular(40),
+          bottomLeft: Radius.circular(44),
+          bottomRight: Radius.circular(44),
         ),
       ),
       child: Column(
@@ -697,15 +698,20 @@ class _HistoryTile extends StatelessWidget {
         ? Colors.white.withValues(alpha: 0.12)
         : const Color(0xFFE5E7EB);
 
+    final tileFill =
+        isDark ? const Color(0xFF141917) : Theme.of(context).cardColor;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Container(
-      decoration: BoxDecoration(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: border),
-      ),
-      child: ListTile(
+      child: Material(
+        color: tileFill,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+        onTap: () => showTransactionDetailSheet(context, document),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         leading: const Icon(
@@ -738,7 +744,7 @@ class _HistoryTile extends StatelessWidget {
           ),
         ),
       ),
-      ),
+    ),
     );
   }
 }

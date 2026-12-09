@@ -24,8 +24,6 @@ class _ExpenseSummaryState extends State<ExpenseSummary> {
   DateTime? _currentMonthStart;
   bool _showFirstHalf = true;
   int? _currentYearStart; // New: Tracks start year of 5-year period
-  DateTime? _selectedWeekDay;
-
   @override
   void initState() {
     super.initState();
@@ -33,6 +31,50 @@ class _ExpenseSummaryState extends State<ExpenseSummary> {
     _currentMonthStart = DateTime(DateTime.now().year, DateTime.now().month, 1);
     _currentYearStart =
         DateTime.now().year - 2; // Center 5-year period (e.g., 2023 in 2025)
+  }
+
+  bool _weekSyncedToProvider = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_weekSyncedToProvider) return;
+    _weekSyncedToProvider = true;
+    final weekStart = _currentWeekStart;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<ExpenseData>().setAnalyticsWeekStart(weekStart);
+    });
+  }
+
+  ({String amount, String caption}) _weeklyAmountLabel(ExpenseData value) {
+    final day = value.analyticsSelectedDay;
+    if (day != null) {
+      final key = convertDateTimeToString(day);
+      final amt = value.calculateDailyExpenseSummary()[key] ?? 0;
+      return (
+        amount: 'GHC ${amt.toStringAsFixed(2)}',
+        caption: 'Daily total',
+      );
+    }
+    return (
+      amount: 'GHC ${value.calculateWeekTotal(_currentWeekStart)}',
+      caption: 'Weekly total',
+    );
+  }
+
+  int? _weeklyHighlightBarIndex(ExpenseData value) {
+    final day = value.analyticsSelectedDay;
+    if (day == null) return null;
+    final start = DateTime(
+      _currentWeekStart.year,
+      _currentWeekStart.month,
+      _currentWeekStart.day,
+    );
+    final sel = DateTime(day.year, day.month, day.day);
+    final index = sel.difference(start).inDays;
+    if (index < 0 || index > 6) return null;
+    return index;
   }
 
   double calculateWeeklyMax(
@@ -134,11 +176,14 @@ class _ExpenseSummaryState extends State<ExpenseSummary> {
   }
 
   void _applyPeriodFilter(String newValue) {
+    final expenseData = context.read<ExpenseData>();
     setState(() {
       _selectedFilter = newValue;
+      expenseData.setAnalyticsPeriodFilterActive(_selectedFilter == 'Weekly');
       if (_selectedFilter == 'Weekly') {
         _currentWeekStart =
             DateTime.now().subtract(Duration(days: DateTime.now().weekday % 7));
+        expenseData.setAnalyticsWeekStart(_currentWeekStart);
       } else if (_selectedFilter == 'Monthly') {
         _showFirstHalf = true;
         _currentMonthStart = DateTime(DateTime.now().year, 1, 1);
@@ -294,7 +339,7 @@ class _ExpenseSummaryState extends State<ExpenseSummary> {
                   children: [
                     Text(
                       _selectedFilter == 'Weekly'
-                          ? 'GHC ${value.calculateWeekTotal(_currentWeekStart)}'
+                          ? _weeklyAmountLabel(value).amount
                           : _selectedFilter == 'Monthly'
                               ? 'GHC ${calculateHalfYearTotal(value, _currentMonthStart!.year, _showFirstHalf).toStringAsFixed(2)}'
                               : 'GHC ${calculateFiveYearTotal(value, _currentYearStart!).toStringAsFixed(2)}',
@@ -304,7 +349,7 @@ class _ExpenseSummaryState extends State<ExpenseSummary> {
                     ),
                     Text(
                       _selectedFilter == 'Weekly'
-                          ? 'Weekly total'
+                          ? _weeklyAmountLabel(value).caption
                           : _selectedFilter == 'Monthly'
                               ? 'Monthly total'
                               : '5-year total',
@@ -328,30 +373,29 @@ class _ExpenseSummaryState extends State<ExpenseSummary> {
             WeekPeriodStrip(
               weekStart: _currentWeekStart,
               primaryLabel: getWeekRange(_currentWeekStart),
-              selectedDay: _selectedWeekDay,
-              onDaySelected: (day) =>
-                  setState(() => _selectedWeekDay = day),
+              selectedDay: value.analyticsSelectedDay,
+              onDaySelected: (day) => value.setAnalyticsSelectedDay(day),
               onPrevious: () {
                 setState(() {
                   _currentWeekStart =
                       _currentWeekStart.subtract(const Duration(days: 7));
-                  _selectedWeekDay = null;
                 });
+                value.setAnalyticsWeekStart(_currentWeekStart);
               },
               onNext: () {
                 setState(() {
                   _currentWeekStart =
                       _currentWeekStart.add(const Duration(days: 7));
-                  _selectedWeekDay = null;
                 });
+                value.setAnalyticsWeekStart(_currentWeekStart);
               },
               onToday: () {
                 setState(() {
                   _currentWeekStart = DateTime.now().subtract(
                     Duration(days: DateTime.now().weekday % 7),
                   );
-                  _selectedWeekDay = null;
                 });
+                value.setAnalyticsWeekStart(_currentWeekStart);
               },
             )
           else
@@ -398,6 +442,7 @@ class _ExpenseSummaryState extends State<ExpenseSummary> {
                 ? MyBarGraph(
                     maxY: calculateWeeklyMax(value, sunday, monday, tuesday,
                         wednesday, thursday, friday, saturday),
+                    highlightBarIndex: _weeklyHighlightBarIndex(value),
                     sunAmount:
                         value.calculateDailyExpenseSummary()[sunday] ?? 0,
                     monAmount:

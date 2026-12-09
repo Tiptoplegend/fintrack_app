@@ -159,7 +159,6 @@ class _ChatbotPageState extends State<ChatbotPage> {
                 style: const TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
-                  fontFamily: 'inter',
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -168,7 +167,6 @@ class _ChatbotPageState extends State<ChatbotPage> {
                 'Ask me about any financial tip or advice you want, I am here to assist you',
                 style: const TextStyle(
                   fontSize: 14,
-                  fontFamily: 'inter',
                 ),
                 textAlign: TextAlign.center,
               ),

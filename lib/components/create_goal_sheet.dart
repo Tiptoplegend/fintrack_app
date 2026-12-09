@@ -1,4 +1,5 @@
 import 'package:fintrack_app/database.dart';
+import 'package:fintrack_app/theme/money_format.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -41,9 +42,25 @@ class _CreateGoalSheetState extends State<_CreateGoalSheet> {
   final _amountController = TextEditingController();
   final _titleFocus = FocusNode();
   final _amountFocus = FocusNode();
+  bool _isFormattingAmount = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _amountController.addListener(_onAmountChanged);
+  }
+
+  void _onAmountChanged() {
+    MoneyFormat.formatCediController(
+      _amountController,
+      isLocked: () => _isFormattingAmount,
+      setLocked: (v) => _isFormattingAmount = v,
+    );
+  }
 
   @override
   void dispose() {
+    _amountController.removeListener(_onAmountChanged);
     _titleController.dispose();
     _amountController.dispose();
     _titleFocus.dispose();
@@ -57,12 +74,12 @@ class _CreateGoalSheetState extends State<_CreateGoalSheet> {
 
   Future<void> _submit() async {
     final title = _titleController.text.trim();
-    final amount = _amountController.text.trim();
+    final amountValue = MoneyFormat.parseInput(_amountController.text);
     if (title.isEmpty) {
       _toast('Enter a goal title.');
       return;
     }
-    if (amount.isEmpty || double.tryParse(amount) == null) {
+    if (amountValue <= 0) {
       _toast('Enter a valid target amount.');
       return;
     }
@@ -70,7 +87,7 @@ class _CreateGoalSheetState extends State<_CreateGoalSheet> {
     await GoalsService().addGoals({
       'userId': FirebaseAuth.instance.currentUser!.uid,
       'title': title,
-      'amount': amount,
+      'amount': MoneyFormat.storageString(_amountController.text),
     });
 
     if (!mounted) return;
@@ -172,7 +189,7 @@ class _CreateGoalSheetState extends State<_CreateGoalSheet> {
               focusNode: _amountFocus,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
+                FilteringTextInputFormatter.allow(RegExp(r'[\d.,₵]')),
               ],
               style: theme.textTheme.displaySmall?.copyWith(
                 fontWeight: FontWeight.w700,

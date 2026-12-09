@@ -9,20 +9,33 @@ class FintrackPageHeader extends StatelessWidget {
     required this.subtitle,
     this.trailing,
     this.padding,
+    this.includeStatusBarInset = true,
   });
 
   final String title;
   final String subtitle;
   final Widget? trailing;
   final EdgeInsetsGeometry? padding;
+  /// When true, adds status-bar / notch inset (use with [SafeArea] top: false).
+  final bool includeStatusBarInset;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context).textTheme;
     final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55);
 
+    final base = padding ?? const EdgeInsets.fromLTRB(20, 12, 20, 12);
+    final resolved = base.resolve(Directionality.of(context));
+    final topInset =
+        includeStatusBarInset ? MediaQuery.paddingOf(context).top : 0.0;
+
     return Padding(
-      padding: padding ?? const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      padding: EdgeInsets.fromLTRB(
+        resolved.left,
+        resolved.top + topInset,
+        resolved.right,
+        resolved.bottom,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

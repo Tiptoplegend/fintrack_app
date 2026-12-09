@@ -18,6 +18,7 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _logoController;
+  bool _didPrecacheLaunchIcon = false;
 
   @override
   void initState() {
@@ -28,6 +29,17 @@ class _SplashScreenState extends State<SplashScreen>
     )..forward();
 
     Timer(const Duration(milliseconds: 2500), _navigateNext);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didPrecacheLaunchIcon) return;
+    _didPrecacheLaunchIcon = true;
+    precacheImage(
+      const AssetImage(FundelynBrand.iconPrimary),
+      context,
+    );
   }
 
   Future<void> _navigateNext() async {

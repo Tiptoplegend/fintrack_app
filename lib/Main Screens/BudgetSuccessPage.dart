@@ -27,7 +27,6 @@ class BudgetSuccessPage extends StatelessWidget {
                 color: Colors.white,
                 fontSize: 30,
                 fontWeight: FontWeight.bold,
-                fontFamily: 'Inter',
               ),
               textAlign: TextAlign.center,
             ),
@@ -37,7 +36,6 @@ class BudgetSuccessPage extends StatelessWidget {
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 22,
-                fontFamily: 'Inter',
               ),
               textAlign: TextAlign.center,
             ),
@@ -65,7 +63,6 @@ class BudgetSuccessPage extends StatelessWidget {
                     'See my budget',
                     style: TextStyle(
                       fontSize: 18,
-                      fontFamily: 'Inter',
                       color: Colors.white,
                     ),
                   ),

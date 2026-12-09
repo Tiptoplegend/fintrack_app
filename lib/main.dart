@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fintrack_app/Api/firebase_api.dart';
 import 'package:fintrack_app/Data/expense_data.dart';
 import 'package:fintrack_app/notifications.dart';
@@ -26,11 +28,6 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
   appLog('App: Firebase ready');
-  try {
-    await FirebaseApi().initNotifications();
-  } catch (e, st) {
-    appLog('FCM init skipped', error: e, stackTrace: st);
-  }
   final prefs = await SharedPreferences.getInstance();
 
   // Load theme preference
@@ -43,6 +40,17 @@ void main() async {
   }
 
   runApp(FinTrackApp(initialTheme));
+
+  // Push setup can wait on APNS (seconds on iOS); never block first frame / splash.
+  unawaited(_initPushNotifications());
+}
+
+Future<void> _initPushNotifications() async {
+  try {
+    await FirebaseApi().initNotifications();
+  } catch (e, st) {
+    appLog('FCM init skipped', error: e, stackTrace: st);
+  }
 }
 
 class FinTrackApp extends StatelessWidget {

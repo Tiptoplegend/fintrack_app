@@ -17,7 +17,9 @@ class FirebaseApi {
 
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
       appLog('FCM: waiting for APNS token (iOS)');
-      final apnsToken = await _waitForApnsToken();
+      final apnsToken = await _waitForApnsToken(
+        maxAttempts: kDebugMode ? 3 : 15,
+      );
       if (apnsToken == null) {
         appLog(
           'FCM: APNS token not available (common on simulator); '

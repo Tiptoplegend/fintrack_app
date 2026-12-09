@@ -14,6 +14,7 @@ class MyBarGraph extends StatelessWidget {
   final String filter;
   final bool showFirstHalf;
   final Map<String, dynamic> data;
+  final int? highlightBarIndex;
 
   const MyBarGraph({
     super.key,
@@ -28,6 +29,7 @@ class MyBarGraph extends StatelessWidget {
     required this.filter,
     required this.showFirstHalf,
     required this.data,
+    this.highlightBarIndex,
   });
 
   @override
@@ -74,18 +76,33 @@ class MyBarGraph extends StatelessWidget {
         ),
       ),
       barGroups: myBarData.barData
-          .map((data) => BarChartGroupData(x: data.x, barRods: [
+          .map((data) {
+            final highlighted = filter == 'Weekly' &&
+                highlightBarIndex != null &&
+                data.x == highlightBarIndex;
+            final dimmed = filter == 'Weekly' &&
+                highlightBarIndex != null &&
+                data.x != highlightBarIndex;
+            final barColor = data.y > 0
+                ? (highlighted
+                    ? const Color(0xFF005341)
+                    : dimmed
+                        ? Colors.green.withValues(alpha: 0.28)
+                        : Colors.green)
+                : Colors.transparent;
+            return BarChartGroupData(x: data.x, barRods: [
                 BarChartRodData(
                     toY: data.y,
                     width: 25,
                     borderRadius: BorderRadius.circular(4),
-                    color: data.y > 0 ? Colors.green : Colors.transparent,
+                    color: barColor,
                     backDrawRodData: BackgroundBarChartRodData(
                       show: true,
                       toY: maxY,
                       color: rodTrack,
                     ))
-              ]))
+              ]);
+          })
           .toList(),
     ));
   }

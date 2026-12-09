@@ -174,7 +174,6 @@ class _CalendarPageState extends State<CalendarPage> {
                                           content: Text(
                                             'This action is wrong.',
                                             style: TextStyle(
-                                              fontFamily: 'inter',
                                               fontSize: 18,
                                               color: Colors.black,
                                             ),
@@ -188,7 +187,6 @@ class _CalendarPageState extends State<CalendarPage> {
                                           content: Text(
                                             'Please select a start date for Daily cycle.',
                                             style: TextStyle(
-                                              fontFamily: 'inter',
                                               fontSize: 18,
                                               color: Colors.black,
                                             ),
@@ -210,7 +208,6 @@ class _CalendarPageState extends State<CalendarPage> {
                                           content: Text(
                                             'Please select a start date for Weekly or Monthly.',
                                             style: TextStyle(
-                                              fontFamily: 'inter',
                                               fontSize: 18,
                                               color: Colors.black,
                                             ),
@@ -225,7 +222,6 @@ class _CalendarPageState extends State<CalendarPage> {
                                           content: Text(
                                             'Please select both a start date and an end date for Weekly or Monthly.',
                                             style: TextStyle(
-                                              fontFamily: 'inter',
                                               fontSize: 18,
                                               color: Colors.black,
                                             ),
@@ -251,7 +247,6 @@ class _CalendarPageState extends State<CalendarPage> {
                                 child: const Text(
                                   'Set cycle',
                                   style: TextStyle(
-                                    fontFamily: 'inter',
                                     fontSize: 18,
                                     color: Colors.white,
                                   ),
@@ -302,7 +297,6 @@ Widget _FrequencyDropdown({
         const Text(
           'Frequency',
           style: TextStyle(
-            fontFamily: 'inter',
             fontSize: 18,
             color: Colors.black,
           ),
@@ -348,7 +342,6 @@ Widget _PickStartDateText() {
       'Pick a start date',
       style: TextStyle(
         fontSize: 16,
-        fontFamily: 'inter',
         fontWeight: FontWeight.bold,
         color: Colors.black,
       ),

@@ -84,7 +84,6 @@ class FundelynLockup extends StatelessWidget {
         Text(
           'Fundelyn',
           style: TextStyle(
-            fontFamily: 'Inter',
             fontWeight: FontWeight.w700,
             fontSize: height * 0.62,
             height: 1,

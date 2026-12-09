@@ -18,12 +18,9 @@ abstract final class AppColors {
 }
 
 class AppThemes {
-  static const _fontFamily = 'Inter';
-
   static final ThemeData lightTheme = ThemeData(
     useMaterial3: true,
     brightness: Brightness.light,
-    fontFamily: _fontFamily,
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.brandGreen,
       brightness: Brightness.light,
@@ -47,7 +44,6 @@ class AppThemes {
         color: Colors.white,
         fontSize: 17,
         fontWeight: FontWeight.w600,
-        fontFamily: _fontFamily,
       ),
       iconTheme: IconThemeData(color: Colors.white),
     ),
@@ -81,7 +77,6 @@ class AppThemes {
         backgroundColor: AppColors.brandGreen,
         foregroundColor: Colors.white,
         textStyle: const TextStyle(
-          fontFamily: _fontFamily,
           fontSize: 15,
           fontWeight: FontWeight.w600,
         ),
@@ -106,7 +101,6 @@ class AppThemes {
   static final ThemeData darkTheme = ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
-    fontFamily: _fontFamily,
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.brandGreen,
       brightness: Brightness.dark,
@@ -133,7 +127,6 @@ class AppThemes {
         color: Colors.white,
         fontSize: 17,
         fontWeight: FontWeight.w600,
-        fontFamily: _fontFamily,
       ),
       iconTheme: IconThemeData(color: Colors.white),
     ),
@@ -181,7 +174,6 @@ class AppThemes {
         backgroundColor: AppColors.brandGreen,
         foregroundColor: Colors.white,
         textStyle: const TextStyle(
-          fontFamily: _fontFamily,
           fontSize: 15,
           fontWeight: FontWeight.w600,
         ),

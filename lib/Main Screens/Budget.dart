@@ -104,6 +104,7 @@ class _BudgetScreenState extends State<BudgetScreen> {
         ),
       ),
       body: SafeArea(
+        top: false,
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

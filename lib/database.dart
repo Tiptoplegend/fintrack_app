@@ -110,6 +110,24 @@ class Budgetservice {
         .delete();
   }
 
+  Future<Map<String, dynamic>?> budgetForCategory({
+    required String category,
+    required int month,
+    required int year,
+  }) async {
+    final userId = FirebaseAuth.instance.currentUser!.uid;
+    final snap = await FirebaseFirestore.instance
+        .collection('Budget')
+        .where('userId', isEqualTo: userId)
+        .where('category', isEqualTo: category)
+        .where('Month', isEqualTo: month)
+        .where('Year', isEqualTo: year)
+        .limit(1)
+        .get();
+    if (snap.docs.isEmpty) return null;
+    return snap.docs.first.data();
+  }
+
   Future<double> getTotalSpentForBudget(
       String category, int month, int year) async {
     final userId = FirebaseAuth.instance.currentUser!.uid;
