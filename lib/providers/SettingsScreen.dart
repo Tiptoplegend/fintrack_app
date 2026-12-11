@@ -1,6 +1,8 @@
+import 'package:fintrack_app/Api/firebase_api.dart';
 import 'package:fintrack_app/Onboarding/Welcome.dart';
 import 'package:fintrack_app/components/page_header.dart';
 import 'package:fintrack_app/providers/HelpScreen.dart';
+import 'package:fintrack_app/services/notification_settings_service.dart';
 import 'package:fintrack_app/providers/theme_provider.dart';
 import 'package:fintrack_app/security/app_lock_settings_screen.dart';
 import 'package:fintrack_app/providers/theme.dart';
@@ -11,7 +13,6 @@ import 'package:flutter/services.dart';
 import 'package:fintrack_app/theme/app_icon.dart';
 import 'package:fintrack_app/theme/app_scroll_behavior.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// Shared brand tokens for settings UI.
 abstract final class _SettingsColors {
@@ -73,75 +74,245 @@ class NotificationsPage extends StatefulWidget {
 }
 
 class _NotificationsPageState extends State<NotificationsPage> {
-  bool _isNotificationsEnabled = false;
+  final _settings = NotificationSettingsService.instance;
+  bool _loading = true;
+  NotificationPreferences _prefs = const NotificationPreferences(
+    masterEnabled: true,
+    morningEnabled: true,
+    afternoonEnabled: true,
+    eveningEnabled: true,
+    morningMinutes: NotificationSettingsService.defaultMorningMinutes,
+    afternoonMinutes: NotificationSettingsService.defaultAfternoonMinutes,
+    eveningMinutes: NotificationSettingsService.defaultEveningMinutes,
+  );
 
   @override
   void initState() {
     super.initState();
-    _loadNotificationPreference();
+    _load();
   }
 
-  Future<void> _loadNotificationPreference() async {
-    final prefs = await SharedPreferences.getInstance();
+  Future<void> _load() async {
+    final prefs = await _settings.loadPreferences();
     if (!mounted) return;
     setState(() {
-      _isNotificationsEnabled = prefs.getBool('notifications_enabled') ?? false;
+      _prefs = prefs;
+      _loading = false;
     });
   }
 
-  Future<void> _onToggle(bool value) async {
-    setState(() => _isNotificationsEnabled = value);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('notifications_enabled', value);
+  Future<void> _onMasterToggle(bool value) async {
+    await _settings.setMasterEnabled(value);
+    if (value) {
+      await FirebaseApi.instance.initNotifications(requestPermission: true);
+    } else {
+      await FirebaseApi.instance.disablePushInApp();
+    }
+    await _reloadPrefs();
+  }
+
+  Future<void> _reloadPrefs() async {
+    final prefs = await _settings.loadPreferences();
+    if (!mounted) return;
+    setState(() => _prefs = prefs);
+  }
+
+  Future<void> _onSlotToggle(ReminderSlot slot, bool value) async {
+    await _settings.setSlotEnabled(slot, value);
+    await _reloadPrefs();
+  }
+
+  Future<void> _pickTime(ReminderSlot slot) async {
+    final minutes = _prefs.slotMinutes(slot);
+    final initial = TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: initial,
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: Theme.of(context).colorScheme.copyWith(
+                  primary: _SettingsColors.brandGreen,
+                ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked == null || !mounted) return;
+    final total = picked.hour * 60 + picked.minute;
+    await _settings.setSlotTime(slot, total);
+    await _reloadPrefs();
   }
 
   @override
   Widget build(BuildContext context) {
     final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55);
+    final divider = Theme.of(context).dividerColor;
+
+    if (_loading) {
+      return const SettingsSubpageScaffold(
+        title: 'Notifications',
+        subtitle: 'Budget alerts and reminders.',
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.all(32),
+            child: CupertinoActivityIndicator(),
+          ),
+        ),
+      );
+    }
 
     return SettingsSubpageScaffold(
       title: 'Notifications',
-      subtitle: 'Budget alerts and reminders.',
-      child: SettingsGroupedCard(
+      subtitle: 'Budget alerts and daily check-ins.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          SettingsGroupedCard(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const AppIcon(CupertinoIcons.bell, size: 24),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Allow notifications',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Push alerts from Fundelyn (morning, afternoon, evening). Budget limit warnings too.',
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: muted,
+                                      height: 1.35,
+                                    ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch(
+                      value: _prefs.masterEnabled,
+                      activeThumbColor: _SettingsColors.brandGreen,
+                      onChanged: _onMasterToggle,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (_prefs.masterEnabled) ...[
+            const SizedBox(height: 20),
+            const _SectionLabel('Daily reminders'),
+            const SizedBox(height: 10),
+            SettingsGroupedCard(
               children: [
-                const AppIcon(CupertinoIcons.bell, size: 24),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Allow notifications',
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Get notified about budget limits and daily reminders.',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: muted,
-                              height: 1.35,
-                            ),
-                      ),
-                    ],
+                for (var i = 0; i < ReminderSlot.values.length; i++)
+                  _ReminderSlotRow(
+                    slot: ReminderSlot.values[i],
+                    prefs: _prefs,
+                    showDivider: i < ReminderSlot.values.length - 1,
+                    dividerColor: divider,
+                    muted: muted,
+                    onToggle: _onSlotToggle,
+                    onPickTime: _pickTime,
                   ),
-                ),
-                Switch(
-                  value: _isNotificationsEnabled,
-                  activeThumbColor: _SettingsColors.brandGreen,
-                  onChanged: _onToggle,
-                ),
               ],
             ),
-          ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                'Turn off times you do not want. Your choices sync to your account for push delivery.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: muted,
+                      height: 1.35,
+                    ),
+              ),
+            ),
+          ],
         ],
       ),
+    );
+  }
+}
+
+class _ReminderSlotRow extends StatelessWidget {
+  const _ReminderSlotRow({
+    required this.slot,
+    required this.prefs,
+    required this.showDivider,
+    required this.dividerColor,
+    required this.muted,
+    required this.onToggle,
+    required this.onPickTime,
+  });
+
+  final ReminderSlot slot;
+  final NotificationPreferences prefs;
+  final bool showDivider;
+  final Color dividerColor;
+  final Color muted;
+  final Future<void> Function(ReminderSlot slot, bool value) onToggle;
+  final Future<void> Function(ReminderSlot slot) onPickTime;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = prefs.slotEnabled(slot);
+    final timeLabel =
+        NotificationSettingsService.formatMinutes(prefs.slotMinutes(slot));
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  prefs.slotLabel(slot),
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ),
+              Switch(
+                value: enabled,
+                activeThumbColor: _SettingsColors.brandGreen,
+                onChanged: prefs.masterEnabled
+                    ? (v) => onToggle(slot, v)
+                    : null,
+              ),
+              const SizedBox(width: 4),
+              TextButton(
+                onPressed: enabled ? () => onPickTime(slot) : null,
+                child: Text(
+                  timeLabel,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: enabled
+                        ? _SettingsColors.brandGreen
+                        : muted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (showDivider)
+          Divider(height: 1, thickness: 1, color: dividerColor, indent: 16),
+      ],
     );
   }
 }

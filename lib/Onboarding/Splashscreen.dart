@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fintrack_app/Api/firebase_api.dart';
 import 'package:fintrack_app/Navigation.dart';
 import 'package:fintrack_app/Onboarding/Welcome.dart';
 import 'package:fintrack_app/providers/app_lock_controller.dart';
@@ -51,6 +52,9 @@ class _SplashScreenState extends State<SplashScreen>
     Widget destination;
     if (user != null) {
       destination = const Navigation();
+      try {
+        await FirebaseApi.instance.refreshRegistrationFromPreferences();
+      } catch (_) {}
       try {
         if (await lockController.shouldLockOnLaunch()) {
           lockController.lockImmediately();

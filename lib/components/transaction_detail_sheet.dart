@@ -39,27 +39,6 @@ class _TransactionDetailSheet extends StatelessWidget {
     'Dec',
   ];
 
-  IconData _categoryIcon(Map<String, dynamic> data) {
-    final code = data['icon'];
-    if (code is int) {
-      return IconData(
-        code,
-        fontFamily: 'CupertinoIcons',
-        fontPackage: 'cupertino_icons',
-      );
-    }
-    final name = data['category']?.toString().toLowerCase() ?? '';
-    if (name.contains('food')) return CategoryIcons.food;
-    if (name.contains('transport')) return CategoryIcons.transportation;
-    if (name.contains('entertain')) return CategoryIcons.entertainment;
-    if (name.contains('utilit')) return CategoryIcons.utilities;
-    if (name.contains('shop')) return CategoryIcons.shopping;
-    if (name.contains('goal') || name.contains('saving')) {
-      return CategoryIcons.savings;
-    }
-    return CategoryIcons.generic;
-  }
-
   bool _readBool(dynamic value) {
     if (value is bool) return value;
     if (value is String) return value.toLowerCase() == 'true';
@@ -142,7 +121,7 @@ class _TransactionDetailSheet extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: _ReceiptHero(
                   category: category,
-                  icon: _categoryIcon(data),
+                  icon: CategoryIcons.forTransaction(data),
                   amount: amount,
                   date: date,
                   muted: muted,
