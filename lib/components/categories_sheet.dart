@@ -107,6 +107,7 @@ class _CategoriesSheetState extends State<_CategoriesSheet> {
     final border = isDark
         ? Colors.white.withValues(alpha: 0.12)
         : const Color(0xFFE5E7EB);
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final safeBottom = MediaQuery.paddingOf(context).bottom;
 
     return DraggableScrollableSheet(
@@ -121,7 +122,7 @@ class _CategoriesSheetState extends State<_CategoriesSheet> {
           clipBehavior: Clip.antiAlias,
           child: ListView(
             controller: scrollController,
-            padding: EdgeInsets.fromLTRB(20, 10, 20, 20 + safeBottom),
+            padding: EdgeInsets.fromLTRB(20, 10, 20, 20 + bottomInset + safeBottom),
             children: [
               const _SheetDragHandle(),
               const SizedBox(height: 8),
@@ -180,6 +181,16 @@ class _CategoriesSheetState extends State<_CategoriesSheet> {
                     child: TextField(
                       controller: _newCategoryController,
                       textCapitalization: TextCapitalization.words,
+                      onTap: () {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (!scrollController.hasClients) return;
+                          scrollController.animateTo(
+                            scrollController.position.maxScrollExtent,
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOut,
+                          );
+                        });
+                      },
                       decoration: InputDecoration(
                         hintText: 'Category name',
                         filled: false,

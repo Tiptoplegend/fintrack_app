@@ -1,10 +1,10 @@
 import 'package:fintrack_app/providers/SettingsScreen.dart';
 import 'package:fintrack_app/providers/theme.dart';
+import 'package:fintrack_app/security/pin_setup_sheet.dart';
 import 'package:fintrack_app/services/app_lock_service.dart';
 import 'package:fintrack_app/theme/app_icon.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 class AppLockSettingsScreen extends StatefulWidget {
   const AppLockSettingsScreen({super.key});
@@ -21,6 +21,7 @@ class _AppLockSettingsScreenState extends State<AppLockSettingsScreen> {
   bool _biometricEnabled = false;
   bool _biometricAvailable = false;
   bool _hasPin = false;
+  String _biometricLabel = 'Biometrics';
 
   @override
   void initState() {
@@ -34,12 +35,14 @@ class _AppLockSettingsScreenState extends State<AppLockSettingsScreen> {
       final bio = await _lock.isBiometricEnabled();
       final hasPin = await _lock.hasPin();
       final bioAvail = await _lock.deviceSupportsBiometrics();
+      final label = await _lock.biometricTypeLabel();
       if (!mounted) return;
       setState(() {
         _lockEnabled = enabled;
         _biometricEnabled = bio;
         _hasPin = hasPin;
         _biometricAvailable = bioAvail;
+        _biometricLabel = label;
         _loading = false;
       });
     } catch (e) {
@@ -54,96 +57,25 @@ class _AppLockSettingsScreenState extends State<AppLockSettingsScreen> {
   }
 
   Future<void> _setupOrChangePin({required bool isChange}) async {
-    final pin = await _showPinEntryDialog(
-      title: isChange ? 'Enter new PIN' : 'Create a PIN',
-      subtitle: 'Use 4–6 digits',
-    );
-    if (pin == null) return;
+    final result = await showPinSetupSheet(context, isChange: isChange);
+    if (result == null || !mounted) return;
 
-    final confirm = await _showPinEntryDialog(
-      title: 'Confirm PIN',
-      subtitle: 'Re-enter your PIN',
-      expected: pin,
-    );
-    if (confirm == null) return;
-
-    await _lock.savePin(pin);
-    final prefsBio = await _lock.isBiometricEnabled();
-    if (!mounted) return;
-    setState(() {
-      _lockEnabled = true;
-      _hasPin = true;
-      _biometricEnabled = prefsBio;
-    });
+    await _lock.savePin(result.pin);
+    await _lock.setBiometricEnabled(result.enableBiometrics);
+    await _load();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(isChange ? 'PIN updated' : 'Screen lock enabled'),
+        content: Text(
+          isChange
+              ? 'PIN updated'
+              : result.enableBiometrics
+                  ? 'Screen lock enabled with $_biometricLabel'
+                  : 'Screen lock enabled',
+        ),
       ),
     );
   }
-
-  Future<String?> _showPinEntryDialog({
-    required String title,
-    required String subtitle,
-    String? expected,
-  }) async {
-    final controller = TextEditingController();
-    return showDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(subtitle),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                maxLength: 6,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'PIN',
-                  counterText: '',
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                final value = controller.text.trim();
-                if (!_isValidPin(value)) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('PIN must be 4–6 digits')),
-                  );
-                  return;
-                }
-                if (expected != null && value != expected) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('PINs do not match')),
-                  );
-                  return;
-                }
-                Navigator.pop(context, value);
-              },
-              child: const Text('Continue'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  bool _isValidPin(String pin) => RegExp(r'^\d{4,6}$').hasMatch(pin);
 
   Future<void> _toggleLock(bool value) async {
     if (value) {
@@ -153,25 +85,59 @@ class _AppLockSettingsScreenState extends State<AppLockSettingsScreen> {
       }
       await _lock.setLockEnabled(true);
     } else {
-      final confirm = await showDialog<bool>(
+      final confirm = await showModalBottomSheet<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Turn off screen lock?'),
-          content: const Text(
-            'Your PIN will be removed from this device. '
-            'You will still stay signed in.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) {
+          final theme = Theme.of(context);
+          final bg = theme.scaffoldBackgroundColor;
+          return Padding(
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              bottom: MediaQuery.paddingOf(context).bottom + 16,
             ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Turn off'),
+            child: Material(
+              color: bg,
+              borderRadius: BorderRadius.circular(20),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Turn off screen lock?',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Your PIN will be removed from this device. You will stay signed in.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: theme.colorScheme.error,
+                      ),
+                      child: const Text('Turn off'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('Cancel'),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ],
-        ),
+          );
+        },
       );
       if (confirm != true) return;
       await _lock.setLockEnabled(false);
@@ -182,7 +148,7 @@ class _AppLockSettingsScreenState extends State<AppLockSettingsScreen> {
   Future<void> _toggleBiometric(bool value) async {
     if (value) {
       final ok = await _lock.authenticateWithBiometrics(
-        reason: 'Confirm to enable biometric unlock',
+        reason: 'Confirm to enable $_biometricLabel',
       );
       if (!ok) return;
       await _lock.setBiometricEnabled(true);
@@ -240,8 +206,8 @@ class _AppLockSettingsScreenState extends State<AppLockSettingsScreen> {
               children: [
                 SwitchListTile(
                   contentPadding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
-                  title: const Text('Use biometrics'),
-                  subtitle: const Text('Face ID or fingerprint to unlock'),
+                  title: Text('Use $_biometricLabel'),
+                  subtitle: const Text('Unlock without entering your PIN'),
                   value: _biometricEnabled,
                   activeThumbColor: green,
                   onChanged: _lockEnabled ? _toggleBiometric : null,

@@ -1,13 +1,17 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// PIN-based screen lock (no native biometric/storage plugins — stable on simulator).
+/// PIN + optional biometric screen lock (Firebase session stays signed in).
 class AppLockService {
   AppLockService._();
 
   static final AppLockService instance = AppLockService._();
+
+  final LocalAuthentication _localAuth = LocalAuthentication();
 
   static const _prefLockEnabled = 'app_lock_enabled';
   static const _prefBiometricEnabled = 'app_lock_biometric_enabled';
@@ -89,11 +93,55 @@ class AppLockService {
     return sha256.convert(bytes).toString();
   }
 
-  /// Biometrics disabled until native plugins are wired on device builds.
-  Future<bool> deviceSupportsBiometrics() async => false;
+  Future<bool> deviceSupportsBiometrics() async {
+    if (kIsWeb) return false;
+    try {
+      final supported = await _localAuth.isDeviceSupported();
+      if (!supported) return false;
+      return await _localAuth.canCheckBiometrics;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<String> biometricTypeLabel() async {
+    try {
+      final types = await _localAuth.getAvailableBiometrics();
+      if (types.contains(BiometricType.face)) {
+        return defaultTargetPlatform == TargetPlatform.iOS
+            ? 'Face ID'
+            : 'Face unlock';
+      }
+      if (types.contains(BiometricType.fingerprint)) {
+        return defaultTargetPlatform == TargetPlatform.iOS
+            ? 'Touch ID'
+            : 'Fingerprint';
+      }
+      if (types.contains(BiometricType.iris)) return 'Iris unlock';
+      if (types.contains(BiometricType.strong) ||
+          types.contains(BiometricType.weak)) {
+        return 'Biometrics';
+      }
+    } catch (_) {}
+    return 'Biometrics';
+  }
 
   Future<bool> authenticateWithBiometrics({
     String reason = 'Unlock Fundelyn',
-  }) async =>
-      false;
+  }) async {
+    if (kIsWeb) return false;
+    try {
+      final canUse = await deviceSupportsBiometrics();
+      if (!canUse) return false;
+      return await _localAuth.authenticate(
+        localizedReason: reason,
+        options: const AuthenticationOptions(
+          biometricOnly: true,
+          stickyAuth: true,
+        ),
+      );
+    } catch (_) {
+      return false;
+    }
+  }
 }

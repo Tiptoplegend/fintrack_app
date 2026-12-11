@@ -1,6 +1,7 @@
 import 'package:fintrack_app/providers/app_lock_controller.dart';
-import 'package:fintrack_app/widgets/fundelyn_brand.dart';
+import 'package:fintrack_app/security/pin_keypad.dart';
 import 'package:fintrack_app/services/app_lock_service.dart';
+import 'package:fintrack_app/widgets/fundelyn_brand.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +20,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
   String _pin = '';
   String? _error;
   bool _biometricReady = false;
+  String _biometricLabel = 'Biometrics';
 
   @override
   void initState() {
@@ -29,17 +31,25 @@ class _AppLockScreenState extends State<AppLockScreen> {
   Future<void> _initBiometrics() async {
     final enabled = await _lock.isBiometricEnabled();
     final supported = await _lock.deviceSupportsBiometrics();
+    final label = await _lock.biometricTypeLabel();
     if (!mounted) return;
     setState(() {
       _biometricReady = enabled && supported;
+      _biometricLabel = label;
     });
+    if (_biometricReady) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _tryBiometric());
+    }
   }
 
   Future<void> _tryBiometric() async {
     final controller = context.read<AppLockController>();
+    if (controller.isAuthenticating) return;
     controller.isAuthenticating = true;
     try {
-      final ok = await _lock.authenticateWithBiometrics();
+      final ok = await _lock.authenticateWithBiometrics(
+        reason: 'Unlock Fundelyn',
+      );
       if (!mounted) return;
       if (ok) {
         controller.unlock();
@@ -117,32 +127,19 @@ class _AppLockScreenState extends State<AppLockScreen> {
                 ),
               ),
               const SizedBox(height: 28),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(6, (i) {
-                  final filled = i < _pin.length;
-                  return Container(
-                    width: 14,
-                    height: 14,
-                    margin: const EdgeInsets.symmetric(horizontal: 8),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: filled
-                          ? const Color(0xFF005341)
-                          : Colors.grey.shade400,
-                    ),
-                  );
-                }),
-              ),
+              PinDots(length: _pin.length),
               if (_error != null) ...[
                 const SizedBox(height: 12),
                 Text(
                   _error!,
-                  style: const TextStyle(color: Colors.red, fontSize: 14),
+                  style: TextStyle(
+                    color: theme.colorScheme.error,
+                    fontSize: 14,
+                  ),
                 ),
               ],
               const Spacer(flex: 2),
-              _PinPad(onDigit: _onDigit, onBackspace: _onBackspace),
+              PinKeypad(onDigit: _onDigit, onBackspace: _onBackspace),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
@@ -164,7 +161,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
                 TextButton.icon(
                   onPressed: _tryBiometric,
                   icon: const Icon(CupertinoIcons.lock_shield),
-                  label: const Text('Use biometrics'),
+                  label: Text('Use $_biometricLabel'),
                 ),
               ],
               const SizedBox(height: 8),
@@ -172,74 +169,6 @@ class _AppLockScreenState extends State<AppLockScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _PinPad extends StatelessWidget {
-  const _PinPad({
-    required this.onDigit,
-    required this.onBackspace,
-  });
-
-  final void Function(String) onDigit;
-  final VoidCallback onBackspace;
-
-  @override
-  Widget build(BuildContext context) {
-    const keys = [
-      ['1', '2', '3'],
-      ['4', '5', '6'],
-      ['7', '8', '9'],
-      ['', '0', '⌫'],
-    ];
-
-    return Column(
-      children: keys.map((row) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: row.map((key) {
-              if (key.isEmpty) {
-                return const SizedBox(width: 76, height: 76);
-              }
-              final isBack = key == '⌫';
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Material(
-                  color: Theme.of(context).cardColor,
-                  shape: const CircleBorder(),
-                  elevation: 1,
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () {
-                      if (isBack) {
-                        onBackspace();
-                      } else {
-                        onDigit(key);
-                      }
-                    },
-                    child: SizedBox(
-                      width: 76,
-                      height: 76,
-                      child: Center(
-                        child: Text(
-                          key,
-                          style: const TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        );
-      }).toList(),
     );
   }
 }
